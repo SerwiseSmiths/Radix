@@ -1,45 +1,31 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
+import React, { useEffect } from "react";
+import { AuthProvider } from "./src/context/Auth.context";
+import RootNavigator from "./src/navigator/Root.navigator";
+import { firebase } from "@react-native-firebase/auth";
+import ApplianceProvider from "./src/context/Applience.context";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
-
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
-
+export default function App() {
+  useEffect(()=>{
+    const firebaseConfig = {
+  apiKey: "AIzaSyAhDAnean5TYU5kvwb7cpsNTQ2JabqJ6sI",
+  authDomain: "servicesmith-de08c.firebaseapp.com",
+  projectId: "servicesmith-de08c",
+  storageBucket: "servicesmith-de08c.firebasestorage.app",
+  messagingSenderId: "805365673790",
+  appId: "1:805365673790:android:a95f9d2489fe5525ee066f",
+};
+    firebase.initializeApp(firebaseConfig);
+  });
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
-  );
+  <SafeAreaProvider>
+    <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
+      <AuthProvider>
+        <ApplianceProvider>
+          <RootNavigator />
+        </ApplianceProvider>
+      </AuthProvider>
+    </SafeAreaView>
+  </SafeAreaProvider>
+);
 }
-
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
-
-export default App;
