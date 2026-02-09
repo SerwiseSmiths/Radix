@@ -1,0 +1,106 @@
+// utils/api.ts
+import axios from "axios";
+import { AuthStorage } from "../utils/AuthStorage.util";
+
+// 🔧 Change this to your API URL
+const BASE_URL = "http://10.61.186.6:5000/api/v2";
+// const BASE_URL = "https://smiths-e55s.onrender.com/api/v2";
+
+const api = axios.create({
+  baseURL: BASE_URL,
+  timeout: 10000,
+});
+
+// 🔁 Track if refresh is already running
+let isRefreshing = false;
+let failedQueue: any[] = [];
+
+const processQueue = (error: any, token: string | null = null) => {
+  failedQueue.forEach((promise) => {
+    if (error) {
+      promise.reject(error);
+    } else {
+      promise.resolve(token);
+    }
+  });
+
+  failedQueue = [];
+};
+
+// ===============================
+// 1️⃣ Add access-token to headers
+// ===============================
+
+api.interceptors.request.use(async (config: any) => {
+  const token = await AuthStorage.getAccessToken();
+  if (token && config.headers) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  config.headers["x-app-context"] = "RADIX"; //SERWISE
+  return config;
+});
+
+// ===============================
+// 2️⃣ Handle 401 → auto refresh
+// ===============================
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+
+    // If 401 & not refresh already triggered
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+
+      const refreshToken = await AuthStorage.getRefreshToken();
+      if (!refreshToken) {
+        await AuthStorage.clearTokens();
+        return Promise.reject(error);
+      }
+
+      // Start refresh request once
+      if (isRefreshing) {
+        return new Promise(function (resolve, reject) {
+          failedQueue.push({ resolve, reject });
+        })
+          .then((token) => {
+            originalRequest.headers.Authorization = "Bearer " + token;
+            return api(originalRequest);
+          })
+          .catch((err) => {
+            return Promise.reject(err);
+          });
+      }
+
+      isRefreshing = true;
+
+      try {
+        // 🔥 Call refresh endpoint
+        const { data } = await axios.post(`${BASE_URL}/auth/refresh`, {
+          refreshToken,
+        });
+
+        const newAccess = data?.accessToken;
+        const newRefresh = data?.refreshToken;
+
+        await AuthStorage.setTokens(newAccess, newRefresh);
+
+        api.defaults.headers.Authorization = "Bearer " + newAccess;
+
+        processQueue(null, newAccess);
+        return api(originalRequest);
+      } catch (err) {
+        processQueue(err, null);
+        await AuthStorage.clearTokens();
+        return Promise.reject(err);
+      } finally {
+        isRefreshing = false;
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);
+
+export default api;
