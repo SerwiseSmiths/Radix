@@ -5,71 +5,66 @@ import {
   TouchableOpacity,
   ScrollView,
   StyleSheet,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
-// import Icon from "react-native-vector-icons/Ionicons";
 import ComplaintDetailsPopup from "../../components/compalintDetailsPopup";
 import { Image } from "react-native";
 import { Linking } from "react-native";
 import { useRoute } from "@react-navigation/native";
-import api from "../../config/api.config";
-
-
+import ComplaintService from "../../services/Complaint.service";
+import SocketService from "../../services/Socket.service";
 
 const filters = ["All", "Re-Open", "Open", "Closed"];
-
-// const FAKE_DATA = [
-//   {
-//   id: "#48434453",
-//   phoneNo: "+911000000000",
-//   openTime: "9:45 AM",
-//   closeTime: "4:45 PM",
-//   customer: {
-//     name: "Tony Sopranro",
-//     address: "C/201 Nakur Central Apartment, Near Tower Temple, Dombivili - Mumbai",
-//   },
-//   issues: ["Cooling issue", "Noise", "Parts Needed", "Gas Filling"],
-//   devices: [
-//     "1.6 Ton Mitsubishi Air Conditioner",
-//     "1.5 Ton Daikin Air Conditioner"
-//   ],
-//   deviceType: [
-//       { name: "Air Conditioner", color: "#0D67CE", border: "#91BAFF" },
-//       { name: "Washing Machine", color: "#57A00A", border: "#032B10" },
-//     ],
-//     time: "8:45 PM",
-//   status: -1, // dynamic
-// },
-// // {
-// //   id: "#48434453",
-// //   phoneNo: "+911000000000",
-// //   openTime: "9:45 AM",
-// //   closeTime: "4:45 PM",
-// //   customer: {
-// //     name: "Tony Sopranro",
-// //     address: "C/201 Nakur Central Apartment, Near Tower Temple, Dombivili - Mumbai",
-// //   },
-// //   issues: ["Cooling issue", "Noise", "Parts Needed", "Gas Filling"],
-// //   devices: [
-// //     "1.6 Ton Mitsubishi Air Conditioner",
-// //     "1.5 Ton Daikin Air Conditioner"
-// //   ],
-// //   deviceType: [
-// //       { name: "Air Conditioner", color: "#0D67CE", border: "#91BAFF" },
-// //       { name: "Washing Machine", color: "#57A00A", border: "#032B10" },
-// //     ],
-// //     time: "8:45 PM",
-// //   status: 0, // dynamic
-// // }
-
-// ];
 
 const ComplaintsScreen = () => {
   const [activeFilter, setActiveFilter] = useState("All");
   const [selectedComplaint, setSelectedComplaint] = useState(null);
-const [showPopup, setShowPopup] = useState(false);
-const [complaints, setComplaints] = useState<any[]>([]);
+  const [showPopup, setShowPopup] = useState(false);
+  const [complaints, setComplaints] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-const route = useRoute<any>();
+  const route = useRoute<any>();
+
+  // Setup socket listeners
+  useEffect(() => {
+    SocketService.setOnComplaintCreated((data) => {
+      console.log("New complaint assigned:", data);
+      Alert.alert("New Complaint", "A new complaint has been assigned to you!");
+      fetchComplaints(); // Refresh list
+    });
+
+    SocketService.setOnComplaintStageChanged((data) => {
+      console.log("Complaint stage changed:", data);
+      fetchComplaints(); // Refresh list
+    });
+
+    SocketService.setOnComplaintUpdated((data) => {
+      console.log("Complaint updated:", data);
+      fetchComplaints(); // Refresh list
+    });
+
+    SocketService.setOnPaymentDone((data) => {
+      console.log("Payment received:", data);
+      Alert.alert("Payment Received", "Payment has been completed for a complaint!");
+      fetchComplaints(); // Refresh list
+    });
+
+    SocketService.setOnComplaintCompleted((data) => {
+      console.log("Complaint completed:", data);
+      fetchComplaints(); // Refresh list
+    });
+
+    return () => {
+      // Clean up listeners
+      SocketService.setOnComplaintCreated(() => { });
+      SocketService.setOnComplaintStageChanged(() => { });
+      SocketService.setOnComplaintUpdated(() => { });
+      SocketService.setOnPaymentDone(() => { });
+      SocketService.setOnComplaintCompleted(() => { });
+    };
+  }, []);
 
   const mapComplaintToUI = (c: any) => {
     return {
@@ -101,8 +96,8 @@ const route = useRoute<any>();
         c.stage === "Closed"
           ? 1
           : c.stage === "Open"
-          ? 0
-          : -1,
+            ? 0
+            : -1,
 
       raw: c, // keep full object if needed later
     };
@@ -113,71 +108,64 @@ const route = useRoute<any>();
     setSelectedComplaint(item);
     setShowPopup(true);
   };
-  
+
   useEffect(() => {
-    const fetchComplaints = async () => {
-      try {
-        const res = await api.get("/me/complaints");
+    fetchComplaints();
+  }, []);
 
-        console.log("API Response:", res.data);
-
-        const apiComplaints =
-          res.data?.data?.complaints?.data?.complaints || [];
-
-        const mapped = apiComplaints.map(mapComplaintToUI);
-        setComplaints(mapped);
-        return mapped;
-      } catch (err) {
-        console.log("Failed to fetch complaints", err);
-      }
-    };
-
-    fetchComplaints().then(
-      (mapped) => {
-        console.log("Fetched complaints:", mapped);
-        console.log("Route params:", route.params.complaintId);
-         if (route.params?.complaintId) {
+  useEffect(() => {
+    if (route.params?.complaintId && complaints.length > 0) {
       console.log("Navigated with complaintId:", route.params.complaintId);
-      console.log("Current complaints:", complaints);
-      console.log("Mapped complaints:", mapped);
-      const found = mapped.find(
-        (c : any) => c.complaintId === route.params.complaintId
+      const found = complaints.find(
+        (c: any) => c.complaintId === route.params.complaintId
       );
 
-      
       if (found) {
         found.status += 1;
         openComplaint(found);
       }
-      console.log("Current complaints:", complaints);
-
     }
-      }
-    );
-    console.log(route.params);
-   
-  }, [route.params]);
+  }, [route.params, complaints]);
 
-  // useEffect(() => {
-    
-  // }, [route.params]);
+  const fetchComplaints = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await ComplaintService.getProviderComplaints();
+
+      console.log("Provider complaints response:", response);
+
+      console.log("Provider complaints response:", response.data);
+
+      const apiComplaints = response.data.complaints || [];
+      console.log("Provider complaints response:", apiComplaints);
+      const mapped = apiComplaints.map
+        (mapComplaintToUI);
+      setComplaints(mapped);
+    } catch (err: any) {
+      console.error("Failed to fetch complaints:", err);
+      setError(err.message || "Failed to load complaints");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const getStatusFromStage = (stage: string) => {
-  switch (stage) {
-    case "Entrance":
-      return -1;
-    case "Inspection":
-      return 0;
-    case "Quote":
-      return 1;
-    case "Approved":
-      return 2;
-    case "Payment":
-      return 4;
-    default:
-      return -1;
-  }
-};
+    switch (stage) {
+      case "Entrance":
+        return -1;
+      case "Inspection":
+        return 0;
+      case "Quote":
+        return 1;
+      case "Approved":
+        return 2;
+      case "Payment":
+        return 4;
+      default:
+        return -1;
+    }
+  };
 
 
   const filteredComplaints = complaints.filter((c) => {
@@ -189,37 +177,57 @@ const route = useRoute<any>();
   });
 
   const mapComplaintToPopup = (c: any) => ({
-  id:c._id,
-  phoneNo: c.user?.phoneNo,
+    id: c._id,
+    phoneNo: c.user?.phoneNo,
 
-  openTime: new Date(c.createdAt).toLocaleTimeString("en-IN", {
-    hour: "2-digit",
-    minute: "2-digit",
-  }),
+    openTime: new Date(c.createdAt).toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
 
-  customer: {
-    name: `${c.user?.firstName} ${c.user?.lastName}`,
-    address: `${c.address?.house_no}, ${c.address?.society_name}, ${c.address?.city} - ${c.address?.pin_code}`,
-  },
+    customer: {
+      name: `${c.user?.firstName} ${c.user?.lastName}`,
+      address: `${c.address?.house_no}, ${c.address?.society_name}, ${c.address?.city} - ${c.address?.pin_code}`,
+    },
 
-  issues: [
-    c.title, // you can replace with real issues later
-  ],
+    issues: [
+      c.title, // you can replace with real issues later
+    ],
 
-  status: getStatusFromStage(c.stage),
+    status: getStatusFromStage(c.stage),
 
-  device: {
-    name: c.device?.name,
-    type: c.device?.deviceType,
-  },
+    device: {
+      name: c.device?.name,
+      type: c.device?.deviceType,
+    },
 
-  raw: c, // keep original object if needed later
-});
+    raw: c, // keep original object if needed later
+  });
 
+
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
+        <ActivityIndicator size="large" color="#000" />
+        <Text style={{ marginTop: 10 }}>Loading complaints...</Text>
+      </View>
+    );
+  }
+
+  if (error && complaints.length === 0) {
+    return (
+      <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
+        <Text style={{ color: "red", marginBottom: 10 }}>Error: {error}</Text>
+        <TouchableOpacity onPress={fetchComplaints} style={{ padding: 10, backgroundColor: "#000", borderRadius: 8 }}>
+          <Text style={{ color: "#fff" }}>Retry</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
-        
+
 
       {/* Header */}
       <Text style={styles.heading}>Complaints</Text>
@@ -258,46 +266,46 @@ const route = useRoute<any>();
 
         {filteredComplaints.map((item, idx) => (
           <TouchableOpacity onPress={() => openComplaint(mapComplaintToPopup(item.raw ?? item))} >
-          <View key={idx} style={styles.card} >
-            <View style={styles.left}>
-              <View style={{ flexDirection: "row", justifyContent: "flex-start" }}>
-              <Text style={styles.complaintId}>#{item.id.slice(-6)}</Text>
-              <Text style={styles.time}>{item.time}</Text>
-              </View>
+            <View key={idx} style={styles.card} >
+              <View style={styles.left}>
+                <View style={{ flexDirection: "row", justifyContent: "flex-start" }}>
+                  <Text style={styles.complaintId}>#{item.id.slice(-6)}</Text>
+                  <Text style={styles.time}>{item.time}</Text>
+                </View>
 
-              {/* Devices */}
-              <View style={{ width:250, marginTop: 10 }}>
-                {item.deviceType.map((d:any, i:any) => (
-                  <View
-                    key={i}
-                    style={[styles.deviceBadge]}
-                  >
-                    <Text style={[styles.deviceText, { backgroundColor: d.color, borderColor: d.border, borderWidth: 2 }]}>{d.name}</Text>
-                    <View style={[styles.deviceCount, , { backgroundColor: d.color, borderColor: d.border, borderWidth: 2 }]}>
-                      <Text style={{ color: "#fff", fontWeight: "bold" }}>
-                        {i + 1}
-                      </Text>
+                {/* Devices */}
+                <View style={{ width: 250, marginTop: 10 }}>
+                  {item.deviceType.map((d: any, i: any) => (
+                    <View
+                      key={i}
+                      style={[styles.deviceBadge]}
+                    >
+                      <Text style={[styles.deviceText, { backgroundColor: d.color, borderColor: d.border, borderWidth: 2 }]}>{d.name}</Text>
+                      <View style={[styles.deviceCount, , { backgroundColor: d.color, borderColor: d.border, borderWidth: 2 }]}>
+                        <Text style={{ color: "#fff", fontWeight: "bold" }}>
+                          {i + 1}
+                        </Text>
+                      </View>
                     </View>
-                  </View>
-                ))}
+                  ))}
+                </View>
               </View>
-            </View>
 
-            {/* Actions */}
-            <View style={styles.actions}>
-              <TouchableOpacity style={[styles.iconBtn, {padding: 0, marginRight: 30}]} onPress={() => Linking.openURL(`tel:${item.phoneNo}`)}>
-                <Image source={require('../../assets/callNow.png')} />
-                {/* <Icon name="call" size={20} color="#000" /> */}
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.iconBtn}>
-                <Image source={require('../../assets/location.png')} />
-                {/* <Icon name="location" size={20} color="#000" /> */}
-              </TouchableOpacity>
-            </View>
+              {/* Actions */}
+              <View style={styles.actions}>
+                <TouchableOpacity style={[styles.iconBtn, { padding: 0, marginRight: 30 }]} onPress={() => Linking.openURL(`tel:${item.phoneNo}`)}>
+                  <Image source={require('../../assets/callNow.png')} />
+                  {/* <Icon name="call" size={20} color="#000" /> */}
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.iconBtn}>
+                  <Image source={require('../../assets/location.png')} />
+                  {/* <Icon name="location" size={20} color="#000" /> */}
+                </TouchableOpacity>
+              </View>
 
-            {/* Right arrow */}
-            {/* <Icon name="chevron-forward" size={25} color="#000" /> */}
-          </View>
+              {/* Right arrow */}
+              {/* <Icon name="chevron-forward" size={25} color="#000" /> */}
+            </View>
           </TouchableOpacity>
         ))}
 
@@ -305,8 +313,8 @@ const route = useRoute<any>();
       </ScrollView>
       {showPopup && (
         <ComplaintDetailsPopup
-            complaint={selectedComplaint}
-            onClose={async () => setShowPopup(false)}
+          complaint={selectedComplaint}
+          onClose={async () => setShowPopup(false)}
         />
       )}
     </View>

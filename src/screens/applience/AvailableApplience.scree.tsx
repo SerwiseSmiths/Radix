@@ -6,9 +6,13 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
+  Alert,
+  ActivityIndicator,
 } from "react-native";
 import { ApplienceStackParamList } from "../../navigator/type";
 import api from "../../config/api.config";
+import ComplaintService from "../../services/Complaint.service";
+import Icon from "react-native-vector-icons/Ionicons";
 
 type ApplenceNav = StackScreenProps<
   ApplienceStackParamList,
@@ -22,54 +26,110 @@ const AvailableAppliance: React.FC<ApplenceNav> = ({
   const { complaintId } = route.params || {};
   const [devices, setDevices] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
 
-  const getMyDevices = async () => {
-    const res = await api.get("/me/devices");
+  const getCustomerDevices = async (userId: string) => {
+    const res = await api.get(`/device/user/${userId}`);
     return res.data?.data?.devices || [];
   };
 
   useEffect(() => {
-    console.log("params : ",route.params);
+    console.log("params : ", route.params);
     console.log("Complaint ID:", complaintId);
     fetchDevices();
   }, []);
 
   const fetchDevices = async () => {
     try {
-      console.log("params : ",route.params);
-    console.log("Complaint ID:", complaintId);
+      console.log("params : ", route.params);
+      console.log("Complaint ID:", complaintId);
       setLoading(true);
-      const data = await getMyDevices();
+
+      // Fetch complaint details to get the user ID (customer)
+      const complaintRes = await api.get(`/complaint/${complaintId}`);
+      const complaint = complaintRes.data?.data?.complaint;
+
+      if (!complaint?.user) {
+        Alert.alert("Error", "Could not find customer information");
+        return;
+      }
+
+      // Extract user ID (handle both populated and non-populated)
+      const userId = typeof complaint.user === 'object'
+        ? complaint.user._id
+        : complaint.user;
+
+      // Fetch customer's devices
+      const data = await getCustomerDevices(userId);
       setDevices(data);
     } catch (err) {
       console.log("Fetch device error", err);
+      Alert.alert("Error", "Failed to fetch customer's devices");
     } finally {
       setLoading(false);
     }
   };
 
-  const renderItem = ({ item }: any) => (
-    <TouchableOpacity
-      style={styles.card}
-      // onPress={() =>
-      //   navigation.navigate("AddDevice", {
-      //     complaintId,
-      //     // deviceId: item._id,
-      //   })
+  const handleDeviceSelect = (device: any) => {
+    // Toggle selection - if clicking same device, deselect it
+    if (selectedDeviceId === device._id) {
+      setSelectedDeviceId(null);
+    } else {
+      setSelectedDeviceId(device._id);
+    }
+  };
 
-      // }
-      onPress={() => {navigation.navigate("WorkHistory", {complaintId})}}
+  const handleContinue = async () => {
+    if (!selectedDeviceId) {
+      Alert.alert("Error", "Please select a device to continue");
+      return;
+    }
 
-    >
-      <Text style={styles.deviceName}>{item.name}</Text>
-      <Text style={styles.deviceMeta}>
-        Capacity: {item.description?.storageCapacity}L
-      </Text>
-      <Text style={styles.deviceMeta}>
-        Location: {item.description?.location}
-      </Text>
-    </TouchableOpacity>
-  );
+    if (!complaintId) {
+      Alert.alert("Error", "Invalid complaint ID");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      // Call backend to associate device with complaint
+      await ComplaintService.addDevice(complaintId, selectedDeviceId);
+      Alert.alert("Success", "Device added successfully!");
+      // Navigate to next screen
+      navigation.navigate("WorkHistory", { complaintId });
+    } catch (error: any) {
+      console.error("Failed to add device:", error);
+      Alert.alert("Error", error.message || "Failed to add device to complaint");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const renderItem = ({ item }: any) => {
+    const isSelected = selectedDeviceId === item._id;
+
+    return (
+      <TouchableOpacity
+        style={[styles.card, isSelected && styles.selectedCard]}
+        onPress={() => handleDeviceSelect(item)}
+      >
+        <View style={styles.cardContent}>
+          <View style={styles.deviceInfo}>
+            <Text style={styles.deviceName}>{item.name}</Text>
+            <Text style={styles.deviceMeta}>
+              Capacity: {item.description?.storageCapacity}L
+            </Text>
+            <Text style={styles.deviceMeta}>
+              Location: {item.description?.location}
+            </Text>
+          </View>
+          {isSelected && (
+            <Icon name="checkmark-circle" size={28} color="#007AFF" />
+          )}
+        </View>
+      </TouchableOpacity>
+    );
+  };
 
   return (
     <View style={styles.container}>
@@ -97,12 +157,18 @@ const AvailableAppliance: React.FC<ApplenceNav> = ({
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={styles.continueBtn}
-        onPress={() =>
-          navigation.navigate("AddDevice", { complaintId })
-        }
+        style={[
+          styles.continueBtn,
+          (!selectedDeviceId || loading) && styles.continueBtnDisabled,
+        ]}
+        onPress={handleContinue}
+        disabled={!selectedDeviceId || loading}
       >
-        <Text style={styles.continueText}>Continue</Text>
+        {loading ? (
+          <ActivityIndicator color="#fff" size="small" />
+        ) : (
+          <Text style={styles.continueText}>Continue</Text>
+        )}
       </TouchableOpacity>
     </View>
   );
@@ -123,9 +189,24 @@ const styles = StyleSheet.create({
   },
   card: {
     borderWidth: 1,
+    borderColor: "#ddd",
     borderRadius: 10,
     padding: 15,
     marginBottom: 12,
+    backgroundColor: "#fff",
+  },
+  selectedCard: {
+    borderColor: "#007AFF",
+    borderWidth: 2,
+    backgroundColor: "#F0F8FF",
+  },
+  cardContent: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  deviceInfo: {
+    flex: 1,
   },
   deviceName: {
     fontSize: 16,
@@ -150,6 +231,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#000",
     padding: 16,
     borderRadius: 10,
+  },
+  continueBtnDisabled: {
+    backgroundColor: "#ccc",
+    opacity: 0.5,
   },
   continueText: {
     color: "#fff",

@@ -1,23 +1,51 @@
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   Image,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
 import { RootStackParamList } from "../../navigator/type";
+import ComplaintService from "../../services/Complaint.service";
 // import { Image } from "react-native/types_generated/index";
 
 export default function ApplianceWorkHistoryScreen() {
+  const route = useRoute<any>();
+  const { complaintId } = route.params || {};
+  const [loading, setLoading] = useState(false);
 
-    const route = useRoute<any>();
-        const {complaintId} = route.params || {};
-          useEffect(() => {console.log(complaintId);}, [complaintId]);
-          type RootNav = StackNavigationProp<RootStackParamList>;
-                      const nav = useNavigation<RootNav>()
+  useEffect(() => {
+    console.log(complaintId);
+  }, [complaintId]);
+
+  type RootNav = StackNavigationProp<RootStackParamList>;
+  const nav = useNavigation<RootNav>();
+
+  const handleContinue = async () => {
+    if (!complaintId) {
+      Alert.alert("Error", "Invalid complaint ID");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      // Update stage to ESTIMATION
+      await ComplaintService.updateComplaintStage(complaintId, "ESTIMATION");
+      // Navigate back to complaints screen
+      nav.navigate("Main", { screen: "Complaints", params: { complaintId } });
+    } catch (error: any) {
+      console.error("Failed to update stage:", error);
+      Alert.alert("Error", error.message || "Failed to update complaint stage");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const history = [
     {
       icon: require("../../assets/parshase.png"),
@@ -46,7 +74,7 @@ export default function ApplianceWorkHistoryScreen() {
             {/* Left Side: Icon + Line */}
             <View style={styles.leftCol}>
               <View style={styles.iconBox}>
-                <Image  source={item.icon} style={styles.iconImg}/>
+                <Image source={item.icon} style={styles.iconImg} />
                 {/* <Text style={styles.icon}>{item.icon}</Text> */}
               </View>
 
@@ -63,9 +91,17 @@ export default function ApplianceWorkHistoryScreen() {
       </View>
 
       {/* Bottom Button */}
-    
-      <TouchableOpacity style={styles.button} onPress={() => {nav.navigate("Main", { screen: "Complaints", params: {complaintId} });}}>
-        <Text style={styles.buttonText}>Continue</Text>
+
+      <TouchableOpacity
+        style={[styles.button, loading && styles.buttonDisabled]}
+        onPress={handleContinue}
+        disabled={loading}
+      >
+        {loading ? (
+          <ActivityIndicator color="#fff" size="small" />
+        ) : (
+          <Text style={styles.buttonText}>Continue</Text>
+        )}
       </TouchableOpacity>
     </View>
   );
@@ -105,10 +141,10 @@ const styles = StyleSheet.create({
   },
 
   iconImg: {
-  width: 50,
-  height: 50,
-  resizeMode: "contain",
-},
+    width: 50,
+    height: 50,
+    resizeMode: "contain",
+  },
 
   line: {
     width: 2,
@@ -143,6 +179,10 @@ const styles = StyleSheet.create({
     bottom: 20,
     left: 22,
     right: 22,
+  },
+
+  buttonDisabled: {
+    opacity: 0.6,
   },
 
   buttonText: {

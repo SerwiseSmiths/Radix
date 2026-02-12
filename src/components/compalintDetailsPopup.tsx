@@ -6,65 +6,73 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  Alert,
 } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 import { RootStackParamList } from "../navigator/type";
 import { StackNavigationProp } from "@react-navigation/stack";
 import StepHeader from "./stepHeader.component";
 import { Linking } from "react-native";
+import ComplaintService from "../services/Complaint.service";
 
-const ComplaintDetailsPopup = ({ complaint, onClose }:{complaint: any, onClose: () => {}}) => {
+const ComplaintDetailsPopup = ({ complaint, onClose }: { complaint: any, onClose: () => {} }) => {
   if (!complaint) return null;
- type RootNav = StackNavigationProp<RootStackParamList>;
-         const nav = useNavigation<RootNav>()
+  type RootNav = StackNavigationProp<RootStackParamList>;
+  const nav = useNavigation<RootNav>()
 
-         useEffect(() => {
-           console.log("Complaint Details:", complaint);
-           console.log("Complaint Issues:", complaint.status);
-         }, [complaint]);
+  useEffect(() => {
+    console.log("Complaint Details:", complaint);
+    console.log("Complaint Issues:", complaint.status);
+  }, [complaint]);
 
-         const handlePrimaryAction = () => {
-  // STATUS -1 (New / Unassigned)
-  if (complaint.status === -1) {
-    const hasDevice =
-        
-      Array.isArray(complaint.devices) &&
-      complaint.devices.length > 0 &&
-      complaint.devices[0]; // ensures not undefined
+  const handlePrimaryAction = async () => {
+    // STATUS -1 (New / Unassigned)
+    if (complaint.status === -1) {
+      const hasDevice =
 
-    if (hasDevice) {
-      // 👉 Device already present → update stage / move forward
-      // nav.navigate("Quote", {
-      //   screen: "AddQuote",
-      //   params: { complaintId: complaint.complaintId },
-      // });
-      nav.navigate("Main", { screen: "Complaints", params: {complaintId: complaint.id} })
-    } else {
-      // 👉 No device → go to appliance selection
-      nav.navigate("Aplience", {
-        screen: "AvailableApplience",
-        params: { complaintId: complaint.complaintId },
-      });
+        Array.isArray(complaint.devices) &&
+        complaint.devices.length > 0 &&
+        complaint.devices[0]; // ensures not undefined
+
+      if (hasDevice) {
+        // 👉 Device already present → update stage / move forward
+        try {
+          // Update stage to ESTIMATION before navigating
+          await ComplaintService.updateComplaintStage(complaint.id, "ESTIMATION");
+          nav.navigate("Quote", {
+            screen: "AddQuote",
+            params: { complaintId: complaint.id },
+          });
+        } catch (error) {
+          console.error("Failed to update stage:", error);
+          Alert.alert("Error", "Failed to update complaint stage");
+        }
+      } else {
+        // 👉 No device → go to appliance selection
+        nav.navigate("Aplience", {
+          screen: "AvailableApplience",
+          params: { complaintId: complaint.id },
+        });
+      }
+      return;
     }
-    return;
-  }
 
-  // STATUS 0 → Estimate
-  if (complaint.status === 0) {
-    nav.navigate("Quote", {
-      screen: "AddQuote",
-      params: { complaintId: complaint.complaintId },
-    });
-    return;
-  }
+    // STATUS 0 → Estimate
+    if (complaint.status === 0) {
+      nav.navigate("Quote", {
+        screen: "AddQuote",
+        params: { complaintId: complaint.id },
+      });
+      return;
+    }
 
-  // STATUS 4 → Payment (example)
-  if (complaint.status === 4) {
-    // nav.navigate("Payment", {
-    //   complaintId: complaint.complaintId,
-    // });
-  }
-};
+    // STATUS 4 → Payment (example)
+    if (complaint.status === 4) {
+      // nav.navigate("Payment", {
+      //   complaintId: complaint.complaintId,
+      // });
+    }
+  };
 
 
   return (
@@ -73,7 +81,7 @@ const ComplaintDetailsPopup = ({ complaint, onClose }:{complaint: any, onClose: 
         {/* Close Button */}
         <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
           {/* <Icon name="close" size={24} color="#000" /> */}
-          <Text style={{fontSize: 18, fontWeight: "700", marginRight:10}}>X</Text>
+          <Text style={{ fontSize: 18, fontWeight: "700", marginRight: 10 }}>X</Text>
         </TouchableOpacity>
 
         <ScrollView showsVerticalScrollIndicator={false}>
@@ -86,18 +94,18 @@ const ComplaintDetailsPopup = ({ complaint, onClose }:{complaint: any, onClose: 
           {/* Customer Details */}
           <Text style={styles.sectionTitle}>Customer Details</Text>
           <View style={styles.card}>
-            <View style={{ marginBottom: 10, width: '75%'  }}>
-            <Text style={styles.customerName}>{complaint.customer.name}</Text>
-            <Text style={styles.address}>{complaint.customer.address}</Text>
+            <View style={{ marginBottom: 10, width: '75%' }}>
+              <Text style={styles.customerName}>{complaint.customer.name}</Text>
+              <Text style={styles.address}>{complaint.customer.address}</Text>
             </View>
 
             <View style={[styles.rowBetween, { width: '25%' }]}>
-              <TouchableOpacity style={[styles.actionBtn, { backgroundColor: "#00C853", marginBottom: 5,borderWidth: 1, borderColor: "#000" }]} onPress={() => Linking.openURL(`tel:${complaint.phoneNo}`)}>
-                <Text style={[styles.actionText, {color: "#fff",}]}>Call Now</Text>
+              <TouchableOpacity style={[styles.actionBtn, { backgroundColor: "#00C853", marginBottom: 5, borderWidth: 1, borderColor: "#000" }]} onPress={() => Linking.openURL(`tel:${complaint.phoneNo}`)}>
+                <Text style={[styles.actionText, { color: "#fff", }]}>Call Now</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity style={[styles.actionBtn, { backgroundColor: "#D50000", marginBottom: 5,borderWidth: 1, borderColor: "#000" }]}>
-                <Text style={[styles.actionText, {color: "#fff",}]}>Location</Text>
+              <TouchableOpacity style={[styles.actionBtn, { backgroundColor: "#D50000", marginBottom: 5, borderWidth: 1, borderColor: "#000" }]}>
+                <Text style={[styles.actionText, { color: "#fff", }]}>Location</Text>
               </TouchableOpacity>
 
               <TouchableOpacity style={[styles.actionBtn, { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#000" }]}>
@@ -114,8 +122,8 @@ const ComplaintDetailsPopup = ({ complaint, onClose }:{complaint: any, onClose: 
               </View>
             ))} */}
             <View style={styles.issueTag}>
-                <Text style={styles.issueText}>{complaint.raw.title}</Text>
-              </View>
+              <Text style={styles.issueText}>{complaint.raw.title}</Text>
+            </View>
           </View>
 
           <StepHeader activeStep={complaint.status} />
@@ -123,7 +131,7 @@ const ComplaintDetailsPopup = ({ complaint, onClose }:{complaint: any, onClose: 
           {/* QR Code */}
           <TouchableOpacity style={styles.qrBtn} onPress={handlePrimaryAction}>
             {/* <Icon name="qr-code" size={26} color="#000" /> */}
-            <Text style={styles.qrText}>{complaint.status === 0 ? "Estimate" : complaint.status === 1 ? "View Items": complaint.status === 2 ? "View Approved Items": complaint.status === 4 ? "Pay" : "Scan QR Code"}</Text>
+            <Text style={styles.qrText}>{complaint.status === 0 ? "Estimate" : complaint.status === 1 ? "View Items" : complaint.status === 2 ? "View Approved Items" : complaint.status === 4 ? "Pay" : "Scan QR Code"}</Text>
           </TouchableOpacity>
 
           {/* Device Details */}
@@ -136,7 +144,7 @@ const ComplaintDetailsPopup = ({ complaint, onClose }:{complaint: any, onClose: 
             </View>
           ))} */}
 
-          <Text style={{fontSize:25, color:"#000", marginBottom:10, fontWeight: "700", alignContent:"center", width: "100%"}}>No devices Found.</Text>
+          <Text style={{ fontSize: 25, color: "#000", marginBottom: 10, fontWeight: "700", alignContent: "center", width: "100%" }}>No devices Found.</Text>
 
           {/* Notes */}
           <Text style={styles.sectionTitle}>Notes</Text>

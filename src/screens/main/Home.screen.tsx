@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -6,24 +6,78 @@ import {
   Image,
   TouchableOpacity,
   ScrollView,
+  ActivityIndicator,
 } from "react-native";
-// import Icon from "react-native-vector-icons/Feather";
 import { useNavigation } from "@react-navigation/native";
 import { MainStackParamList } from "../../navigator/type";
 import { StackScreenProps } from "@react-navigation/stack";
+import HomeService from "../../services/Home.service";
 
 type HomeScreenProps = StackScreenProps<MainStackParamList, "Home">;
 
+export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation, route }) => {
+  const [loading, setLoading] = useState(true);
+  const [homeData, setHomeData] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
 
-export const HomeScreen:React.FC<HomeScreenProps> = ({navigation, route})=> {
-  // const navigation = useNavigation<MainStackParamList>();
+  useEffect(() => {
+    fetchHomeData();
+  }, []);
 
-  const data = route.params;
-  console.log("Home Screen Params:", data);
+  const fetchHomeData = async () => {
+    try {
+      setLoading(true);
+      const response = await HomeService.getHomeStats();
+      console.log("Home data:", response);
 
-const goToComplaints = () => {
-  navigation.navigate("Complaints", {complaintId: undefined}); // your screen name
-};
+      // Map API response to expected format
+      const data = {
+        name: response.data?.name || "Provider",
+        profileImage: route.params?.profileImage,
+        total: response.data?.wallet || 0,
+        todaysEarning: 0, // TODO: Backend doesn't provide this yet
+        totalTask: response.data?.notifications || 0, // Using notifications as task count for now
+      };
+
+      setHomeData(data);
+      setError(null);
+    } catch (err: any) {
+      console.error("Failed to fetch home data:", err);
+      setError(err.message || "Failed to load data");
+      // Fallback to route params if available
+      if (route.params) {
+        setHomeData(route.params);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const goToComplaints = () => {
+    navigation.navigate("Complaints", { complaintId: undefined });
+  };
+
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
+        <ActivityIndicator size="large" color="#000" />
+        <Text style={{ marginTop: 10 }}>Loading...</Text>
+      </View>
+    );
+  }
+
+  if (error && !homeData) {
+    return (
+      <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
+        <Text style={{ color: "red", marginBottom: 10 }}>Error: {error}</Text>
+        <TouchableOpacity onPress={fetchHomeData} style={{ padding: 10, backgroundColor: "#000", borderRadius: 8 }}>
+          <Text style={{ color: "#fff" }}>Retry</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  const data = homeData || route.params;
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
@@ -41,12 +95,12 @@ const goToComplaints = () => {
           </View> */}
 
           {/* Profile Image */}
-            <Image
-              source={data.profileImage
-      ? { uri: data.profileImage }
-      : require("../../assets/default_avatar.png")} // replace with your image
-              style={styles.profile}
-            />
+          <Image
+            source={data.profileImage
+              ? { uri: data.profileImage }
+              : require("../../assets/default_avatar.png")} // replace with your image
+            style={styles.profile}
+          />
         </View>
       </View>
 
@@ -58,20 +112,20 @@ const goToComplaints = () => {
         <View style={styles.row}>
           <View>
             <Text style={styles.smallText}>Today</Text>
-            <View style={{flexDirection: "row", flex:0, alignItems: "center"}}>
+            <View style={{ flexDirection: "row", flex: 0, alignItems: "center" }}>
               <Text style={styles.todayEarning}>₹{data.todaysEarning}</Text>
-              <Image style={{height: 25,width: 25, resizeMode: "contain",marginLeft: 5}}source={require("../../assets/positiveGraph.png")}/>
+              <Image style={{ height: 25, width: 25, resizeMode: "contain", marginLeft: 5 }} source={require("../../assets/positiveGraph.png")} />
             </View>
           </View>
 
           <View>
             <Text style={styles.smallText}>Next payout</Text>
             <View style={styles.payoutRow}>
-              
-              <View style={{flexDirection: "row", flex:0, alignItems: "center"}}>
-              <Text style={styles.payoutText}>Thursday, Dec 21</Text>
-              <Image style={{height: 25,width: 25, resizeMode: "contain",marginLeft: 5}}source={require("../../assets/cal.png")}/>
-            </View>
+
+              <View style={{ flexDirection: "row", flex: 0, alignItems: "center" }}>
+                <Text style={styles.payoutText}>Thursday, Dec 21</Text>
+                <Image style={{ height: 25, width: 25, resizeMode: "contain", marginLeft: 5 }} source={require("../../assets/cal.png")} />
+              </View>
               {/* <Icon name="alert-circle" size={16} color="red" /> */}
             </View>
           </View>
@@ -86,7 +140,7 @@ const goToComplaints = () => {
             <Text style={styles.taskCount}>{data.totalTask} Task</Text>
           </View>
 
-        <Image source={require("../../assets/arrow.png")} style={{height: 50, width:50, resizeMode:"contain"}}/>
+          <Image source={require("../../assets/arrow.png")} style={{ height: 50, width: 50, resizeMode: "contain" }} />
           {/*<Icon name="arrow-right" size={28} color="black" />*/}
         </View>
 
@@ -123,7 +177,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontFamily: "DMSans-Bold",
     fontWeight: "600",
-    letterSpacing: -0.75,  
+    letterSpacing: -0.75,
   },
   nameText: {
     fontSize: 24,
