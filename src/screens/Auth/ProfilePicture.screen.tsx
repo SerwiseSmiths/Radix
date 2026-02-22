@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   PermissionsAndroid,
   Platform,
+  Alert,
 } from "react-native";
 import { Camera, CameraApi, CameraType } from "react-native-camera-kit";
 import { AuthStackParamList } from "../../navigator/type";
@@ -15,6 +16,8 @@ import BtnBlack from "../../components/BtnBlack.component";
 import { useNavigation } from "@react-navigation/native";
 import api from "../../config/api.config";
 import { useIsFocused } from "@react-navigation/native";
+import { useAuth } from "../../context/Auth.context";
+import { AuthStorage } from "../../utils/AuthStorage.util";
 
 
 const { width } = Dimensions.get("window");
@@ -27,48 +30,13 @@ const ProfilePictureScreen: React.FC<ScreenProps> = () => {
   const cameraRef = useRef<CameraApi | null>(null);
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [isCapturing, setIsCapturing] = useState(false);
-  const [loadingHome, setLoadingHome] = useState(true);
   const isFocused = useIsFocused();
-  const [data, setData] = useState<any>(null);
 
+  const { login, user } = useAuth();
   const nav = useNavigation<any>();
-
-  // 🔁 Check profile image first
-  useEffect(() => {
-    const fetchHome = async () => {
-      try {
-        const res = await api.get("/me/home");
-
-        console.log("Home fetch response:", res.data);
-        setData(res.data?.data);
-        if (res.data?.data?.profileImage) {
-          // ✅ Profile already exists → skip camera
-          nav.reset({
-            index: 0,
-            routes: [{ name: "Main", params: { screen: "Home",
-        params: res.data.data,} }],
-          });
-          return;
-        }
-      } catch (err) {
-        console.error("Home fetch failed", err);
-      } finally {
-        setLoadingHome(false);
-      }
-    };
-
-    fetchHome();
-
-    return () => {
-    cameraRef.current = null;
-  };
-  }, []);
 
   // 🔐 Camera permission (Android)
   useEffect(() => {
-
-    if (loadingHome) return;
-
     const requestPermission = async () => {
       if (Platform.OS === "android") {
         const granted = await PermissionsAndroid.request(
@@ -76,14 +44,13 @@ const ProfilePictureScreen: React.FC<ScreenProps> = () => {
         );
         setHasPermission(granted === PermissionsAndroid.RESULTS.GRANTED);
       } else {
-        setHasPermission(true); // iOS handled internally
+        setHasPermission(true);
       }
     };
-
     requestPermission();
-  }, [loadingHome]);
+  }, []);
 
-  // 📸 Take photo
+  // 📸 Take photo & upload
   const takePhoto = async () => {
     if (!cameraRef.current || isCapturing) return;
 
@@ -91,17 +58,71 @@ const ProfilePictureScreen: React.FC<ScreenProps> = () => {
       setIsCapturing(true);
 
       const photo = await cameraRef.current.capture();
-
       console.log("PHOTO URI:", photo.uri);
 
-      nav.reset({
-            index: 0,
-            routes: [{ name: "Main", params: { screen: "Home",
-        params: data,} }],
-          });
-      // 👉 navigate / crop / upload here
-    } catch (err) {
-      console.error("Capture failed:", err);
+      // Upload to backend
+      const formData = new FormData();
+      formData.append("file", {
+        uri: photo.uri,
+        type: "image/jpeg",
+        name: "profile.jpg",
+      } as any);
+
+      const uploadRes = await api.post("/upload/profile", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
+      const profileImage = uploadRes.data?.data?.url ?? uploadRes.data?.url;
+      console.log("Profile image URL:", profileImage);
+
+      if (profileImage && user) {
+        // Update user's profileImage in database
+        console.log("Updating profile image in database...");
+        await api.patch("/me/profile-image", { profileImageUrl: profileImage });
+
+        // ✅ Re-fetch /me so we have the latest token + user with profileImage set
+        console.log("Fetching updated user data...");
+        const meRes = await api.get("/auth/me");
+        const apiUser = meRes.data?.data?.user ?? meRes.data?.user;
+        console.log("API user response:", apiUser);
+        
+        // Ensure user object has both _id and id fields
+        const freshUser = {
+          _id: apiUser?.id || apiUser?._id || user._id,
+          id: apiUser?.id || apiUser?._id || user.id,
+          firstName: apiUser?.firstName || user.firstName,
+          lastName: apiUser?.lastName || user.lastName,
+          phoneNo: apiUser?.phoneNo || user.phoneNo,
+          profileImage: apiUser?.profileImage || profileImage,
+          userType: apiUser?.userType || user.userType,
+        };
+        console.log("Fresh user object:", freshUser);
+        
+        const newAt = meRes.headers["x-new-access-token"] || await AuthStorage.getAccessToken();
+        const rt = await AuthStorage.getRefreshToken();
+        
+        // Update auth context — Root.navigator re-renders and routes to Main
+        console.log("Updating auth context...");
+        await login({ accessToken: newAt!, refreshToken: rt! }, freshUser);
+        console.log("Auth context updated, navigation should happen automatically");
+        
+        // Fallback: manually navigate if automatic navigation doesn't work
+        // Give it a moment for the context to update
+        setTimeout(() => {
+          try {
+            nav.navigate("Main" as any);
+          } catch (navErr) {
+            console.log("Manual navigation not needed or failed:", navErr);
+          }
+        }, 100);
+      } else {
+        console.error("Missing profileImage or user:", { profileImage, user });
+      }
+    } catch (err: any) {
+      console.error("Capture/upload failed:", err);
+      console.error("Error details:", err.response?.data || err.message);
+      // Show error to user
+      Alert.alert("Error", `Failed to upload profile picture: ${err.response?.data?.message || err.message || "Unknown error"}`);
     } finally {
       setIsCapturing(false);
     }
@@ -156,7 +177,7 @@ const ProfilePictureScreen: React.FC<ScreenProps> = () => {
         Position your face within the frame
       </Text>
 
-      <View style={{width: "90%", flex:1, marginBottom: "10%", justifyContent: "flex-end",}}>
+      <View style={{ width: "90%", flex: 1, marginBottom: "10%", justifyContent: "flex-end", }}>
         <BtnBlack
           text={isCapturing ? "Capturing…" : "Take Photo"}
           onPress={takePhoto}
@@ -174,14 +195,14 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#fff",
     alignItems: "center",
-    
+
     // height: "100%",
   },
   title: {
     fontSize: 50,
     fontFamily: "DMSans-Bold",
     fontWeight: "700",
-    letterSpacing: -0.75,  
+    letterSpacing: -0.75,
     marginTop: "20%"
   },
   cameraContainer: {
@@ -214,8 +235,8 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontFamily: "DMSans-Bold",
     fontWeight: "500",
-    letterSpacing: -0.75,  
-    
+    letterSpacing: -0.75,
+
   },
   button: {
     position: "absolute",

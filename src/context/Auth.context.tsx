@@ -4,16 +4,20 @@ import api from "../config/api.config";
 
 export type User = {
   _id: string;
-  name: string;
-  email: string;
-  profileImage?: string;
+  id: string;
+  firstName: string;
+  lastName: string;
+  phoneNo: string;
+  profileImage?: string | null;
+  userType: string;
 };
 
 type AuthContextType = {
   user: User | null;
   loading: boolean;
   initializing: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  hasProfileImage: boolean;
+  login: (tokens: { accessToken: string; refreshToken: string }, user: User) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -21,21 +25,28 @@ const AuthContext = createContext<AuthContextType | null>(null);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [initializing, setInitializing] = useState(true); // App launch
-  const [loading, setLoading] = useState(false); // Login button loader
+  const [initializing, setInitializing] = useState(true);
+  const [loading, setLoading] = useState(false);
 
-  // ==================================
-  // 1️⃣ LOAD STORED TOKEN ON APP START
-  // ==================================
+  // ============================================================
+  // 1️⃣ LOAD STORED TOKEN ON APP START & CALL /me
+  // ============================================================
   useEffect(() => {
     const init = async () => {
       const accessToken = await AuthStorage.getAccessToken();
 
       if (accessToken) {
         try {
-          // Fetch current user
-          const { data } = await api.get("/auth/me");
-          setUser(data.user);
+          const { data, headers } = await api.get("/auth/me");
+
+          // Save rolling token if backend issued a new one
+          const newToken = headers["x-new-access-token"];
+          if (newToken) {
+            const refreshToken = await AuthStorage.getRefreshToken();
+            await AuthStorage.setTokens(newToken, refreshToken ?? "");
+          }
+
+          setUser(data.data?.user ?? data.user);
         } catch (err) {
           console.log("Auto login failed:", err);
           await AuthStorage.clearTokens();
@@ -48,23 +59,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     init();
   }, []);
 
-  // =======================
-  // 2️⃣ HANDLE LOGIN ACTION
-  // =======================
-  const login = async (email: string, password: string) => {
+  // ============================================================
+  // 2️⃣ HANDLE LOGIN (called from OTP screen after success)
+  // ============================================================
+  const login = async (
+    tokens: { accessToken: string; refreshToken: string },
+    userData: User
+  ) => {
     try {
       setLoading(true);
-
-      const { data } = await api.post("/auth/login", {
-        email,
-        password,
-      });
-
-      // Save tokens
-      await AuthStorage.setTokens(data.accessToken, data.refreshToken);
-
-      // Save user
-      setUser(data.user);
+      await AuthStorage.setTokens(tokens.accessToken, tokens.refreshToken);
+      setUser(userData);
     } catch (err) {
       throw err;
     } finally {
@@ -72,13 +77,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  // ========================
-  // 3️⃣ HANDLE LOGOUT ACTION
-  // ========================
+  // ============================================================
+  // 3️⃣ HANDLE LOGOUT
+  // ============================================================
   const logout = async () => {
     await AuthStorage.clearTokens();
     setUser(null);
   };
+
+  const hasProfileImage = !!(user?.profileImage);
 
   return (
     <AuthContext.Provider
@@ -86,6 +93,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         user,
         loading,
         initializing,
+        hasProfileImage,
         login,
         logout,
       }}
@@ -95,7 +103,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-// Hook to use AuthContext
 export const useAuth = () => {
   const ctx = useContext(AuthContext);
   if (!ctx) {

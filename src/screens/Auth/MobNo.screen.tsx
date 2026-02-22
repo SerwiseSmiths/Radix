@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import {
   View,
+  Text,
   TextInput,
   Image,
   StyleSheet,
@@ -11,9 +12,10 @@ import {
 import BtnBlack from "../../components/BtnBlack.component";
 import { StackScreenProps } from "@react-navigation/stack";
 import { AuthStackParamList } from "../../navigator/type";
-import api from "../../config/api.config";
 import { AuthStorage } from "../../utils/AuthStorage.util";
 import { useFocusEffect } from "@react-navigation/native";
+import { firebaseAuth } from "../../config/firebase.config";
+import type { FirebaseAuthTypes } from "@react-native-firebase/auth";
 
 type MobileNoScreenProps = StackScreenProps<AuthStackParamList, "MobNo">;
 
@@ -21,6 +23,8 @@ const MobileNoScreen: React.FC<MobileNoScreenProps> = ({ navigation }) => {
   const [phone, setPhone] = useState("");
   const inputRef = useRef<TextInput>(null);
   const [isKeyboardVisible, setKeyboardVisible] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
     const keyboardDidShowListener = Keyboard.addListener(
@@ -51,24 +55,36 @@ const MobileNoScreen: React.FC<MobileNoScreenProps> = ({ navigation }) => {
 
   const sendOtp = async () => {
     try {
-      const res = await api.post("/auth/login", { phoneNo: phone });
+      setSending(true);
+      setErrorMsg("");
 
-      if (res.status === 200) {
-        if (
-          res.data.data.tokens.accessToken &&
-          res.data.data.tokens.refreshToken
-        ) {
-          AuthStorage.setTokens(
-            res.data.data.tokens.accessToken,
-            res.data.data.tokens.refreshToken
-          );
+      // Send OTP via Firebase
+      const phoneNumber = `+91${phone}`;
+      const confirmation = await firebaseAuth.signInWithPhoneNumber(phoneNumber);
 
-          navigation.navigate("ProfilePicture");
-        }
+      console.log("OTP sent successfully via Firebase");
+
+      // Navigate to OTP screen with confirmation object
+      navigation.navigate("Otp", {
+        confirmation,
+        phone
+      });
+
+    } catch (e: any) {
+      console.error("Firebase OTP send error:", e);
+
+      // Handle Firebase-specific errors
+      if (e.code === 'auth/invalid-phone-number') {
+        setErrorMsg("Invalid phone number format");
+      } else if (e.code === 'auth/too-many-requests') {
+        setErrorMsg("Too many requests. Please try again later");
+      } else if (e.code === 'auth/quota-exceeded') {
+        setErrorMsg("SMS quota exceeded. Please contact support");
+      } else {
+        setErrorMsg("Failed to send OTP. Please try again");
       }
-    } catch (e) {
-      navigation.navigate("RefCode");
-      console.log("OTP Send Error", e);
+    } finally {
+      setSending(false);
     }
   };
 
@@ -87,7 +103,7 @@ const MobileNoScreen: React.FC<MobileNoScreenProps> = ({ navigation }) => {
       <View
         style={[
           styles.logoContainer,
-           { marginBottom: isKeyboardVisible ? "10%" : "50%" }// 3. Dynamic Margin
+          { marginBottom: isKeyboardVisible ? "10%" : "50%" }// 3. Dynamic Margin
         ]}
       >
         <Image
@@ -109,11 +125,16 @@ const MobileNoScreen: React.FC<MobileNoScreenProps> = ({ navigation }) => {
         />
       </View>
 
-      <View style={[styles.btnWrap,  { marginBottom: isKeyboardVisible ? "10%" : "10%" }]}>
+      {/* ERROR MESSAGE */}
+      {errorMsg ? (
+        <Text style={styles.errorText}>{errorMsg}</Text>
+      ) : null}
+
+      <View style={[styles.btnWrap, { marginBottom: isKeyboardVisible ? "10%" : "10%" }]}>
         <BtnBlack
-          text="Join As Professional"
+          text={sending ? "Sending..." : "Join As Professional"}
           onPress={sendOtp}
-          disabled={phone.length !== 10}
+          disabled={phone.length !== 10 || sending}
         />
       </View>
     </KeyboardAvoidingView>
@@ -159,11 +180,18 @@ const styles = StyleSheet.create({
     backgroundColor: "#EFEFEF",
     fontFamily: "DMSans-Medium",
     fontWeight: "700",
-    letterSpacing: -0.75,       
+    letterSpacing: -0.75,
     color: "#00000050"
   },
 
   btnWrap: {
+    width: "90%",
+  },
+  errorText: {
+    color: "#EF4444",
+    fontSize: 14,
+    marginBottom: 15,
+    textAlign: "center",
     width: "90%",
   },
 });

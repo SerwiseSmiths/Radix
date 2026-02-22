@@ -12,6 +12,11 @@ import { useNavigation } from "@react-navigation/native";
 import { MainStackParamList } from "../../navigator/type";
 import { StackScreenProps } from "@react-navigation/stack";
 import HomeService from "../../services/Home.service";
+import ComplaintService from "../../services/Complaint.service";
+import NotificationService from "../../services/Notification.service";
+import SocketService from "../../services/Socket.service";
+import { useAuth } from "../../context/Auth.context";
+import { useUpdateVersion } from "../../context/UpdateVersion.context";
 
 type HomeScreenProps = StackScreenProps<MainStackParamList, "Home">;
 
@@ -19,6 +24,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation, route }) => 
   const [loading, setLoading] = useState(true);
   const [homeData, setHomeData] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
+  const { user } = useAuth();
+  const { showTestOptionalUpdate, showTestForceUpdate } = useUpdateVersion();
 
   useEffect(() => {
     fetchHomeData();
@@ -27,16 +34,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation, route }) => 
   const fetchHomeData = async () => {
     try {
       setLoading(true);
-      const response = await HomeService.getHomeStats();
-      console.log("Home data:", response);
+      const [homeResponse, taskResponse] = await Promise.all([
+        HomeService.getHomeStats(),
+        ComplaintService.getProviderComplaints(),
+      ]);
+      console.log("Home data:", homeResponse);
 
-      // Map API response to expected format
+      const taskList = taskResponse.data?.complaints ?? [];
+      const totalTaskCount = Array.isArray(taskList) ? taskList.length : 0;
+
+      // Map API response to expected format (task count from provider complaints)
       const data = {
-        name: response.data?.name || "Provider",
-        profileImage: route.params?.profileImage,
-        total: response.data?.wallet || 0,
+        name: homeResponse.data?.name || "Provider",
+        profileImage: user?.profileImage || route.params?.profileImage,
+        total: homeResponse.data?.wallet || 0,
         todaysEarning: 0, // TODO: Backend doesn't provide this yet
-        totalTask: response.data?.notifications || 0, // Using notifications as task count for now
+        totalTask: totalTaskCount,
       };
 
       setHomeData(data);
@@ -77,7 +90,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation, route }) => 
     );
   }
 
-  const data = homeData || route.params;
+  const data = homeData || { ...route.params, profileImage: user?.profileImage || route.params?.profileImage };
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
@@ -151,6 +164,52 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation, route }) => 
           resizeMode="cover"
         />
       </TouchableOpacity>
+
+      {/* ── DEV TESTING ──────────────────────────────────── */}
+{/*       
+      <View style={styles.devSection}>
+        <Text style={styles.devTitle}>🛠 DEV: Test Notifications</Text>
+
+        <TouchableOpacity
+          style={styles.devBtn}
+          onPress={() => NotificationService.triggerTestPopup()}
+        >
+          <Text style={styles.devBtnText}>▶ Trigger New Job Popup</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.devBtn, { backgroundColor: '#6A1B9A' }]}
+          onPress={() => {
+            const fakeComplaint = {
+              complaint: {
+                _id: 'TEST' + Date.now(),
+                title: 'Cooling Issue (Socket Test)',
+                device: { name: 'Air Conditioner' },
+                user: { firstName: 'Test', lastName: 'User', phoneNo: '+910000000000' },
+                address: {
+                  house_no: 'C/201',
+                  society_name: 'Navkar Apartments',
+                  city: 'Surat',
+                  pin_code: '395017',
+                },
+              },
+            };
+            SocketService.simulateComplaintCreated(fakeComplaint);
+          }}
+        >
+          <Text style={styles.devBtnText}>▶ Trigger via Socket Event</Text>
+        </TouchableOpacity>
+
+        <Text style={[styles.devTitle, { marginTop: 16 }]}>🛠 DEV: Test Update Popup</Text>
+        <TouchableOpacity style={[styles.devBtn, { backgroundColor: '#0D47A1' }]} onPress={showTestOptionalUpdate}>
+          <Text style={styles.devBtnText}>▶ Test Optional Update</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={[styles.devBtn, { backgroundColor: '#B71C1C' }]} onPress={showTestForceUpdate}>
+          <Text style={styles.devBtnText}>▶ Test Force Update</Text>
+        </TouchableOpacity>
+      </View> */}
+      {/* ── END DEV TESTING ──────────────────────────────── */}
+
     </ScrollView>
   );
 }
@@ -286,10 +345,38 @@ const styles = StyleSheet.create({
 
   /* Map */
   mapImage: {
-    width: "100%",
+    width: '100%',
     height: 120,
     borderRadius: 12,
     marginTop: 12,
+  },
+
+  // Dev testing section
+  devSection: {
+    marginTop: 10,
+    marginBottom: 30,
+    padding: 16,
+    backgroundColor: '#1A1A2E',
+    borderRadius: 16,
+    gap: 10,
+  },
+  devTitle: {
+    color: '#FFD700',
+    fontWeight: '700',
+    fontSize: 14,
+    marginBottom: 6,
+  },
+  devBtn: {
+    backgroundColor: '#C62828',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  devBtnText: {
+    color: '#fff',
+    fontWeight: '700',
+    fontSize: 14,
   },
 });
 
