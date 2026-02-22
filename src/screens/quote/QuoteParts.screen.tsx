@@ -1,123 +1,103 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
   StyleSheet,
+  ActivityIndicator,
 } from "react-native";
 import QuoteSummary from "./QuoteSummary.screen";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, CommonActions } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList } from "../../navigator/type";
+import CMSService from "../../services/CMS.service";
 
-type ItemType = { name: string; qty: number, price: number };
+type ItemType = { id: number; name: string; qty: number, price: number };
 type CategoryType = { title: string; items: ItemType[] };
 
-export default function QuotePartsScreen({navigation, route}: any) {
-  const [activeTab, setActiveTab] = useState<"Parts"  | "Repair" | "Service">("Parts");
-  const [openCategory, setOpenCategory] = useState<string | null>("Basic Filters");
+export default function QuotePartsScreen({ navigation, route }: any) {
+  const [activeTab, setActiveTab] = useState<"Parts" | "Repair" | "Service">("Parts");
+  const [openCategory, setOpenCategory] = useState<string | null>(null);
   const [popupVisible, setPopupVisible] = useState(false);
-const [selectedItems, setSelectedItems] = useState<any[]>([]);
-const complaintId = route.params?.complaintId;  
-console.log("QuoteParts Screen Complaint ID:", complaintId);
-type RootNav = StackNavigationProp<RootStackParamList>;
-                      const nav = useNavigation<RootNav>()
-
-
-  // Data divided according to tabs
-  const TAB_DATA: Record<string, CategoryType[]> = {
-    Parts: [
-      {
-        title: "Basic Filters",
-        items: [
-          { name: "Spun Filter", qty: 0, price: 10 },
-          { name: "Pre Filter Bowl", qty: 0, price: 10 },
-          { name: "Sediment Filter", qty: 0, price: 10 },
-          { name: "Pre Carbon Filter", qty: 0, price: 10 },
-          { name: "Post Carbon Filter", qty: 0, price: 10 },
-          { name: "Inline Filter Set", qty: 0, price: 10 },
-          { name: "UF Big Filter", qty: 0, price: 10 },
-          { name: "UF Small Filter", qty: 0, price: 10 },
-          { name: "RO Membrane", qty: 0, price: 10 },
-          { name: "Alkaline Filter", qty: 0, price: 10 },
-        ],
-      },
-      {
-        title: "Additional Filters",
-        items: [
-          { name: "Copper Filter", qty: 0, price: 10 },
-          { name: "Magnesium Filter", qty: 0, price: 10 },
-          { name: "Zinc Filter", qty: 0, price: 10 },
-          { name: "Calcium Filter", qty: 0, price: 10 },
-        ],
-      },
-      {
-        title: "Electrical Components",
-        items: [
-          { name: "Booster Pump", qty: 0, price: 10 },
-          { name: "UV Lamp", qty: 0, price: 10 },
-          { name: "TDS Controller", qty: 0, price: 10 },
-          { name: "Power Supply Unit (SMPS)", qty: 0, price: 10 },
-          { name: "Float Switch", qty: 0, price: 10 },
-          { name: "Solenoid Valve (SV)", qty: 0, price: 10 },
-        ],
-      },
-      {
-        title: "Other Items",
-        items: [
-          { name: "Pump Head", qty: 0, price: 10 },
-          { name: "Electrical Wire Changes", qty: 0, price: 10 },
-        ],
-      },
-    ],
-
-    Repair: [
-      {
-        title: "Pipe & Fittings",
-        items: [
-          { name: "Booster Pump Repair", qty: 0, price: 10 },
-          { name: "Pump Head Repair", qty: 0, price: 10 },
-          { name: "Electrical Wire Repair", qty: 0, price: 10 },
-        ],
-      },
-    ],
-
-    Service: [
-      {
-        title: "Core",
-        items: [
-          { name: "Installation", qty: 0, price: 10 },
-          { name: "Uninstallation", qty: 0, price: 10 },
-          { name: "Basic Check-up", qty: 0, price: 10 },
-        ],
-      },
-    ],
-  };
-
-  const [categories, setCategories] = useState(TAB_DATA);
-
-  const handleConfirm = () => {
-  const list: any[] = [];
-
-  Object.keys(categories).forEach((tab) => {
-    categories[tab].forEach((cat) => {
-      cat.items.forEach((item) => {
-        if (item.qty > 0) {
-          list.push({
-            name: item.name,
-            qty: item.qty,
-            price: item.price,
-            category: cat.title,
-          });
-        }
-      });
-    });
+  const [selectedItems, setSelectedItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [categories, setCategories] = useState<Record<string, CategoryType[]>>({
+    Parts: [],
+    Repair: [],
+    Service: [],
   });
 
-  setSelectedItems(list);
-  setPopupVisible(true);  // OPEN POPUP
-};
+  const complaintId = route.params?.complaintId;
+  console.log("QuoteParts Screen Complaint ID:", complaintId);
+  type RootNav = StackNavigationProp<RootStackParamList>;
+  const nav = useNavigation<RootNav>()
+
+
+  // Fetch parts from Strapi on mount
+  useEffect(() => {
+    loadPartsData();
+  }, []);
+
+  const loadPartsData = async () => {
+    try {
+      setLoading(true);
+
+      // Fetch all three types in parallel
+      const [partsData, repairData, serviceData] = await Promise.all([
+        CMSService.getPartsGroupedByType('Parts'),
+        CMSService.getPartsGroupedByType('Repair'),
+        CMSService.getPartsGroupedByType('Service'),
+      ]);
+
+      // Transform to CategoryType format
+      const transformToCategories = (data: Record<string, any[]>): CategoryType[] => {
+        return Object.entries(data).map(([category, items]) => ({
+          title: category,
+          items: items.map(item => ({ ...item, qty: 0 })) // Initialize qty to 0
+        }));
+      };
+
+      setCategories({
+        Parts: transformToCategories(partsData),
+        Repair: transformToCategories(repairData),
+        Service: transformToCategories(serviceData),
+      });
+
+      // Open first category if available
+      if (transformToCategories(partsData).length > 0) {
+        setOpenCategory(transformToCategories(partsData)[0].title);
+      }
+    } catch (error) {
+      console.error('Failed to load parts from CMS:', error);
+      // You might want to show an error message to the user here
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleConfirm = () => {
+    const list: any[] = [];
+
+    Object.keys(categories).forEach((tab) => {
+      categories[tab].forEach((cat) => {
+        cat.items.forEach((item) => {
+          if (item.qty > 0) {
+            list.push({
+              id: item.id, // Strapi part ID
+              name: item.name,
+              qty: item.qty,
+              price: item.price,
+              category: cat.title,
+            });
+          }
+        });
+      });
+    });
+
+    setSelectedItems(list);
+    setPopupVisible(true);  // OPEN POPUP
+  };
 
 
   const updateQty = (tab: string, catIndex: number, itemIndex: number, change: number) => {
@@ -157,93 +137,117 @@ type RootNav = StackNavigationProp<RootStackParamList>;
     <View style={styles.container}>
       <Text style={styles.pageTitle}>Quote Creation</Text>
 
-      {/* TOP TABS */}
-      <View style={styles.tabsRow}>
-        {["Parts" ,"Repair" ,"Service"].map((tab) => (
-          <TouchableOpacity
-            key={tab}
-            onPress={() => setActiveTab(tab as any)}
-            style={[
-              styles.tabBtn,
-              activeTab === tab && styles.tabActive,
-            ]}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                activeTab === tab && styles.tabTextActive,
-              ]}
-            >
-              {tab}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* TAB CONTENT */}
-      <ScrollView style={{ marginTop: 14 }}>
-        {categories[activeTab].map((cat, catIndex) => (
-          <View key={cat.title} style={styles.categoryCard}>
-            {/* Accordion Header */}
-            <TouchableOpacity
-              style={styles.categoryHeader}
-              onPress={() =>
-                setOpenCategory(openCategory === cat.title ? null : cat.title)
-              }
-            >
-              <Text style={styles.categoryTitle}>{cat.title}</Text>
-              <Text style={styles.arrow}>
-                {openCategory === cat.title ? "▲" : "▼"}
-              </Text>
-            </TouchableOpacity>
-
-            {/* Items */}
-            {openCategory === cat.title && (
-              <View style={{ marginTop: 10 }}>
-                {cat.items.map((item, itemIndex) => (
-                  <View key={item.name} style={styles.itemRow}>
-                    <Text style={styles.itemName}>{item.name}</Text>
-
-                    <View style={styles.counterBox}>
-                      <TouchableOpacity
-                        style={styles.counterBtn}
-                        onPress={() => updateQty(activeTab, catIndex, itemIndex, -1)}
-                      >
-                        <Text style={styles.counterText}>-</Text>
-                      </TouchableOpacity>
-
-                      <Text style={styles.qtyText}>{item.qty}</Text>
-
-                      <TouchableOpacity
-                        style={styles.counterBtn}
-                        onPress={() => updateQty(activeTab, catIndex, itemIndex, 1)}
-                      >
-                        <Text style={styles.counterText}>+</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                ))}
-              </View>
-            )}
+      {loading ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color="#000" />
+          <Text style={{ marginTop: 10, color: '#666' }}>Loading parts from CMS...</Text>
+        </View>
+      ) : (
+        <>
+          {/* TOP TABS */}
+          <View style={styles.tabsRow}>
+            {["Parts", "Repair", "Service"].map((tab) => (
+              <TouchableOpacity
+                key={tab}
+                onPress={() => setActiveTab(tab as any)}
+                style={[
+                  styles.tabBtn,
+                  activeTab === tab && styles.tabActive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.tabText,
+                    activeTab === tab && styles.tabTextActive,
+                  ]}
+                >
+                  {tab}
+                </Text>
+              </TouchableOpacity>
+            ))}
           </View>
-        ))}
-      </ScrollView>
 
-      {/* Button */}
-      <TouchableOpacity style={styles.btn} onPress={handleConfirm}>
-        <Text style={styles.btnText}>Confirm Quote</Text>
-      </TouchableOpacity>
+          {/* TAB CONTENT */}
+          <ScrollView style={{ marginTop: 14 }}>
+            {categories[activeTab].map((cat, catIndex) => (
+              <View key={cat.title} style={styles.categoryCard}>
+                {/* Accordion Header */}
+                <TouchableOpacity
+                  style={styles.categoryHeader}
+                  onPress={() =>
+                    setOpenCategory(openCategory === cat.title ? null : cat.title)
+                  }
+                >
+                  <Text style={styles.categoryTitle}>{cat.title}</Text>
+                  <Text style={styles.arrow}>
+                    {openCategory === cat.title ? "▲" : "▼"}
+                  </Text>
+                </TouchableOpacity>
 
-      <QuoteSummary
-      items={selectedItems}
-      onQtyChange={(updated) => console.log("Updated Qty →", updated)}
-      onDelete={(updated) => console.log("After Delete →", updated)}
-      onComplete={(finalList) => console.log("Completed Payment →", finalList)}
-      visible={popupVisible}
-      onClose={() => {nav.navigate("Main", { screen: "Complaints", params: {complaintId} }); setPopupVisible(false);}
-      }
-    />
+                {/* Items */}
+                {openCategory === cat.title && (
+                  <View style={{ marginTop: 10 }}>
+                    {cat.items.map((item, itemIndex) => (
+                      <View key={item.name} style={styles.itemRow}>
+                        <Text style={styles.itemName}>{item.name}</Text>
 
+                        <View style={styles.counterBox}>
+                          <TouchableOpacity
+                            style={styles.counterBtn}
+                            onPress={() => updateQty(activeTab, catIndex, itemIndex, -1)}
+                          >
+                            <Text style={styles.counterText}>-</Text>
+                          </TouchableOpacity>
+
+                          <Text style={styles.qtyText}>{item.qty}</Text>
+
+                          <TouchableOpacity
+                            style={styles.counterBtn}
+                            onPress={() => updateQty(activeTab, catIndex, itemIndex, 1)}
+                          >
+                            <Text style={styles.counterText}>+</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
+            ))}
+          </ScrollView>
+
+          {/* Button */}
+          <TouchableOpacity style={styles.btn} onPress={handleConfirm}>
+            <Text style={styles.btnText}>Confirm Quote</Text>
+          </TouchableOpacity>
+
+          <QuoteSummary
+            items={selectedItems}
+            complaintId={complaintId}
+            onQtyChange={(updated) => console.log("Updated Qty →", updated)}
+            onDelete={(updated) => console.log("After Delete →", updated)}
+            onComplete={(finalList) => console.log("Completed Payment →", finalList)}
+            visible={popupVisible}
+            onClose={() => {
+              setPopupVisible(false);
+              nav.dispatch(
+                CommonActions.reset({
+                  index: 0,
+                  routes: [
+                    {
+                      name: "Main",
+                      state: {
+                        routes: [{ name: "Complaints", params: { complaintId } }],
+                      },
+                    },
+                  ],
+                })
+              );
+            }}
+          />
+
+        </>
+      )}
     </View>
   );
 }

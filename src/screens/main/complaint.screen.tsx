@@ -14,8 +14,11 @@ import { Linking } from "react-native";
 import { useRoute } from "@react-navigation/native";
 import ComplaintService from "../../services/Complaint.service";
 import SocketService from "../../services/Socket.service";
+import CMSService from "../../services/CMS.service";
 
 const filters = ["All", "Re-Open", "Open", "Closed"];
+/** Set to true to show Planned Map View button (temporarily hidden) */
+const SHOW_PLAIN_MAP_BUTTON = false;
 
 const ComplaintsScreen = () => {
   const [activeFilter, setActiveFilter] = useState("All");
@@ -24,16 +27,15 @@ const ComplaintsScreen = () => {
   const [complaints, setComplaints] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** Strapi device type id -> type name (e.g. "1" -> "RO") */
+  const [deviceTypeMap, setDeviceTypeMap] = useState<Record<string, string>>({});
 
   const route = useRoute<any>();
 
   // Setup socket listeners
   useEffect(() => {
-    SocketService.setOnComplaintCreated((data) => {
-      console.log("New complaint assigned:", data);
-      Alert.alert("New Complaint", "A new complaint has been assigned to you!");
-      fetchComplaints(); // Refresh list
-    });
+    // NOTE: complaint:created is handled globally in Root.navigator.tsx (shows popup).
+    // We only subscribe to other events here for refreshing the list.
 
     SocketService.setOnComplaintStageChanged((data) => {
       console.log("Complaint stage changed:", data);
@@ -58,7 +60,6 @@ const ComplaintsScreen = () => {
 
     return () => {
       // Clean up listeners
-      SocketService.setOnComplaintCreated(() => { });
       SocketService.setOnComplaintStageChanged(() => { });
       SocketService.setOnComplaintUpdated(() => { });
       SocketService.setOnPaymentDone(() => { });
@@ -66,7 +67,9 @@ const ComplaintsScreen = () => {
     };
   }, []);
 
-  const mapComplaintToUI = (c: any) => {
+  const mapComplaintToUI = (c: any, typeMap?: Record<string, string>) => {
+    const dtMap = typeMap ?? deviceTypeMap;
+    const deviceTypeName = dtMap[String(c.deviceTypeId ?? c.deviceId?.deviceType)] ?? c.deviceId?.name ?? "Device";
     return {
       id: `#${c._id}`, // short id for UI
       complaintId: c._id,        // real id
@@ -78,26 +81,28 @@ const ComplaintsScreen = () => {
 
       customer: {
         name: `${c.user?.firstName} ${c.user?.lastName}`,
-        address: `${c.address?.house_no}, ${c.address?.society_name}, ${c.address?.city} - ${c.address?.pin_code}`,
+        address: `${c.addressId?.house_no}, ${c.addressId?.society_name}, ${c.addressId?.city} - ${c.addressId?.pin_code}`,
       },
 
-      devices: [c.device?.name],
+      devices: c.deviceId ? [c.deviceId.name] : [],
 
-      deviceType: [
-        {
-          name: c.device?.name || "Device",
-          color: "#0D67CE",
-          border: "#91BAFF",
-        },
-      ],
+      device: c.deviceId
+        ? { ...c.deviceId, type: deviceTypeName }
+        : null,
+
+      deviceType: c.deviceId || c.deviceTypeId
+        ? [
+            {
+              name: deviceTypeName,
+              color: "#0D67CE",
+              border: "#91BAFF",
+            },
+          ]
+        : [],
 
       stage: c.stage,
-      status:
-        c.stage === "Closed"
-          ? 1
-          : c.stage === "Open"
-            ? 0
-            : -1,
+      status: getStatusFromStage(c.stage),
+      parentId: c.parentId ?? null,
 
       raw: c, // keep full object if needed later
     };
@@ -110,22 +115,54 @@ const ComplaintsScreen = () => {
   };
 
   useEffect(() => {
-    fetchComplaints();
+    let cancelled = false;
+    (async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const [list, response] = await Promise.all([
+          CMSService.getDeviceTypes().catch(() => []),
+          ComplaintService.getProviderComplaints(),
+        ]);
+        if (cancelled) return;
+        const map: Record<string, string> = {};
+        list.forEach(({ id, type }: { id: number; type: string }) => {
+          map[String(id)] = type;
+        });
+        setDeviceTypeMap(map);
+        const apiComplaints = response.data?.complaints ?? [];
+        setComplaints(apiComplaints.map((c: any) => mapComplaintToUI(c, map)));
+      } catch (err: any) {
+        if (!cancelled) {
+          setError(err?.message ?? "Failed to load complaints");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
-    if (route.params?.complaintId && complaints.length > 0) {
+    if (route.params?.complaintId) {
       console.log("Navigated with complaintId:", route.params.complaintId);
-      const found = complaints.find(
-        (c: any) => c.complaintId === route.params.complaintId
-      );
-
-      if (found) {
-        found.status += 1;
-        openComplaint(found);
-      }
+      // Re-fetch so we get the latest stage from the backend, then reopen popup
+      ComplaintService.getProviderComplaints().then((response) => {
+        const apiComplaints = response.data?.complaints || [];
+        console.log("apiComplaints", apiComplaints);
+        const mapped = apiComplaints.map(mapComplaintToUI);
+        setComplaints(mapped);
+        const found = mapped.find(
+          (c: any) => c.complaintId === route.params.complaintId
+        );
+        if (found) {
+          openComplaint(found);
+        }
+      }).catch((e) => {
+        console.error("Failed to refresh complaints:", e);
+      });
     }
-  }, [route.params, complaints]);
+  }, [route.params]);
 
   const fetchComplaints = async () => {
     try {
@@ -151,17 +188,22 @@ const ComplaintsScreen = () => {
   };
 
   const getStatusFromStage = (stage: string) => {
+    // Backend uses UPPERCASE stage names
     switch (stage) {
-      case "Entrance":
+      case "ENTRANCE":
         return -1;
-      case "Inspection":
+      case "QR_VALIDATED":
+        return -2;
+      case "INSPECTION":
         return 0;
-      case "Quote":
+      case "ESTIMATION":
         return 1;
-      case "Approved":
+      case "APPROVAL":
         return 2;
-      case "Payment":
+      case "PAYMENT":
         return 4;
+      case "COMPLETED":
+        return 5;
       default:
         return -1;
     }
@@ -169,10 +211,12 @@ const ComplaintsScreen = () => {
 
 
   const filteredComplaints = complaints.filter((c) => {
+    const isClosed = c.stage === "COMPLETED" || c.stage === "REJECTED";
+    const hasParentComplaint = !!c.parentId;
     if (activeFilter === "All") return true;
-    if (activeFilter === "Open") return c.status === 0;
-    if (activeFilter === "Closed") return c.status === 1;
-    if (activeFilter === "Re-Open") return c.status === -1;
+    if (activeFilter === "Closed") return isClosed;
+    if (activeFilter === "Re-Open") return hasParentComplaint && !isClosed;
+    if (activeFilter === "Open") return !hasParentComplaint && !isClosed;
     return true;
   });
 
@@ -187,7 +231,7 @@ const ComplaintsScreen = () => {
 
     customer: {
       name: `${c.user?.firstName} ${c.user?.lastName}`,
-      address: `${c.address?.house_no}, ${c.address?.society_name}, ${c.address?.city} - ${c.address?.pin_code}`,
+      address: `${c.addressId?.house_no}, ${c.addressId?.society_name}, ${c.addressId?.city} - ${c.addressId?.pin_code}`,
     },
 
     issues: [
@@ -196,10 +240,12 @@ const ComplaintsScreen = () => {
 
     status: getStatusFromStage(c.stage),
 
-    device: {
-      name: c.device?.name,
-      type: c.device?.deviceType,
-    },
+    device: c.deviceId
+      ? {
+          ...c.deviceId,
+          type: deviceTypeMap[String(c.deviceTypeId ?? c.deviceId?.deviceType)] ?? c.deviceId?.deviceType ?? "",
+        }
+      : null,
 
     raw: c, // keep original object if needed later
   });
@@ -255,18 +301,23 @@ const ComplaintsScreen = () => {
         ))}
       </View>
 
-      {/* Planned Map */}
-      <TouchableOpacity style={styles.mapBtn}>
-        <Text style={styles.mapBtnText}>Planned Map View</Text>
-      </TouchableOpacity>
+      {/* Planned Map — temporarily hidden (set SHOW_PLAIN_MAP_BUTTON true to show), do not remove */}
+      {SHOW_PLAIN_MAP_BUTTON && (
+        <TouchableOpacity style={styles.mapBtn}>
+          <Text style={styles.mapBtnText}>Planned Map View</Text>
+        </TouchableOpacity>
+      )}
 
       <ScrollView style={{ marginTop: 10 }}>
         {/* Date Section */}
         <Text style={styles.dateTitle}>Today</Text>
 
-        {filteredComplaints.map((item, idx) => (
-          <TouchableOpacity onPress={() => openComplaint(mapComplaintToPopup(item.raw ?? item))} >
-            <View key={idx} style={styles.card} >
+        {filteredComplaints.map((item) => (
+          <TouchableOpacity
+            key={item.complaintId ?? item.id}
+            onPress={() => openComplaint(mapComplaintToPopup(item.raw ?? item))}
+          >
+            <View style={styles.card}>
               <View style={styles.left}>
                 <View style={{ flexDirection: "row", justifyContent: "flex-start" }}>
                   <Text style={styles.complaintId}>#{item.id.slice(-6)}</Text>
@@ -297,7 +348,25 @@ const ComplaintsScreen = () => {
                   <Image source={require('../../assets/callNow.png')} />
                   {/* <Icon name="call" size={20} color="#000" /> */}
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.iconBtn}>
+                <TouchableOpacity 
+                  style={styles.iconBtn}
+                  onPress={() => {
+                    const address = item.customer?.address || 
+                      (item.raw?.address ? 
+                        `${item.raw.address.house_no || ''}, ${item.raw.address.society_name || ''}, ${item.raw.address.city || ''} - ${item.raw.address.pin_code || ''}`.replace(/^,\s*|,\s*$/g, '').replace(/,\s*,/g, ',') :
+                        '');
+                    if (address) {
+                      const encodedAddress = encodeURIComponent(address);
+                      const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodedAddress}`;
+                      Linking.openURL(googleMapsUrl).catch(err => {
+                        console.error('Failed to open maps:', err);
+                        Alert.alert('Error', 'Could not open maps application');
+                      });
+                    } else {
+                      Alert.alert('Error', 'Address not available');
+                    }
+                  }}
+                >
                   <Image source={require('../../assets/location.png')} />
                   {/* <Icon name="location" size={20} color="#000" /> */}
                 </TouchableOpacity>

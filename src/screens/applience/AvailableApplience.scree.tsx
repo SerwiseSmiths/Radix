@@ -92,14 +92,36 @@ const AvailableAppliance: React.FC<ApplenceNav> = ({
 
     try {
       setLoading(true);
-      // Call backend to associate device with complaint
-      await ComplaintService.addDevice(complaintId, selectedDeviceId);
-      Alert.alert("Success", "Device added successfully!");
-      // Navigate to next screen
-      navigation.navigate("WorkHistory", { complaintId });
+      
+      // Step 1: Associate device with complaint
+      // This calls: PATCH /complaint/:id/device with { deviceId }
+      // Backend updates complaint.deviceId field and emits socket event
+      const addDeviceResponse = await ComplaintService.addDevice(complaintId, selectedDeviceId);
+      console.log("Device added to complaint:", addDeviceResponse);
+      
+      // Step 2: Advance stage to ESTIMATION
+      // This calls: PATCH /complaint/:id/stage with { stage: "ESTIMATION" }
+      // Backend updates complaint.stage and emits stage change event
+      await ComplaintService.updateComplaintStage(complaintId, "ESTIMATION");
+      console.log("Complaint stage updated to ESTIMATION");
+      
+      // Step 3: Show success and navigate
+      Alert.alert("Success", "Device added successfully!", [
+        {
+          text: "OK",
+          onPress: () => {
+            // Navigate to work history screen
+            navigation.navigate("WorkHistory", { complaintId });
+          },
+        },
+      ]);
     } catch (error: any) {
       console.error("Failed to add device:", error);
-      Alert.alert("Error", error.message || "Failed to add device to complaint");
+      const errorMessage =
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to add device to complaint";
+      Alert.alert("Error", errorMessage);
     } finally {
       setLoading(false);
     }

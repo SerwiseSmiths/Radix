@@ -6,6 +6,7 @@ import AddAdditionalTech from "../screens/applience/AddAdditionalTechnology.comp
 import QuotePartsScreen from "../screens/quote/QuoteParts.screen";
 import { ApplienceStackParamList } from "./type";
 import ApplianceWorkHistoryScreen from "../screens/applience/ApplienceWorkHistory.sceen";
+import QRScanScreen from "../screens/applience/QRScanScreen";
 
 const Stack = createStackNavigator<ApplienceStackParamList>();
 
@@ -17,6 +18,7 @@ export default function ApplianceNavigator() {
       <Stack.Screen name="AddBasicTech" component={AddBasicTech} />
       <Stack.Screen name="AddAdditionalTech" component={AddAdditionalTech} />
       <Stack.Screen name="WorkHistory" component={ApplianceWorkHistoryScreen} />
+      <Stack.Screen name="QRScan" component={QRScanScreen} />
     </Stack.Navigator>
   );
 }

@@ -3,8 +3,8 @@ import axios from "axios";
 import { AuthStorage } from "../utils/AuthStorage.util";
 
 // 🔧 Change this to your API URL
-const BASE_URL = "http://10.181.116.6:3000/api/v2";
-// const BASE_URL = "https://smiths-e55s.onrender.com/api/v2";
+// const BASE_URL = "http://10.29.15.6:3000/api/v2";
+const BASE_URL = "https://smiths-e55s.onrender.com/api/v2";
 
 const api = axios.create({
   baseURL: BASE_URL,

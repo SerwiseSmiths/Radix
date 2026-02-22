@@ -1,4 +1,4 @@
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation, useRoute, CommonActions } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
 import React, { useEffect, useState } from "react";
 import {
@@ -36,8 +36,20 @@ export default function ApplianceWorkHistoryScreen() {
       setLoading(true);
       // Update stage to ESTIMATION
       await ComplaintService.updateComplaintStage(complaintId, "ESTIMATION");
-      // Navigate back to complaints screen
-      nav.navigate("Main", { screen: "Complaints", params: { complaintId } });
+      // Reset stack to Main → Complaints. Back press goes to Home only.
+      nav.dispatch(
+        CommonActions.reset({
+          index: 0,
+          routes: [
+            {
+              name: "Main",
+              state: {
+                routes: [{ name: "Complaints", params: { complaintId } }],
+              },
+            },
+          ],
+        })
+      );
     } catch (error: any) {
       console.error("Failed to update stage:", error);
       Alert.alert("Error", error.message || "Failed to update complaint stage");
