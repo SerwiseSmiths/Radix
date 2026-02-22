@@ -11,16 +11,22 @@ class SocketService {
     private onComplaintCompleted: ((data: any) => void) | null = null;
     private onComplaintRejected: ((data: any) => void) | null = null;
     private onProviderAssigned: ((data: any) => void) | null = null;
+    private onComplaintAssigned: ((data: any) => void) | null = null;
 
     get socket() {
         return this._socket;
     }
 
+    isConnected(): boolean {
+        return !!this._socket?.connected;
+    }
+
     init(userId: string) {
         this.userId = userId;
         // Use the same base URL as api.config (without /api/v2)
-        this._socket = io('http://10.181.116.6:5000');
-
+        this._socket = io('https://smiths-e55s.onrender.com/');
+        // this._socket = io('http://10.29.15.6:3000/');
+        
         this._socket.on('connect', () => {
             console.log('🟢 Connected to socket server');
             this._socket?.emit('auth', userId);
@@ -39,6 +45,11 @@ class SocketService {
         this._socket.on('complaint:provider_assigned', (data: any) => {
             console.log('👨‍🔧 Provider assigned:', data);
             this.onProviderAssigned?.(data);
+        });
+
+        this._socket.on('complaint:assigned', (data: any) => {
+            console.log('📋 Complaint assigned (accept/reject):', data);
+            this.onComplaintAssigned?.(data);
         });
 
         this._socket.on('complaint:quote_added', (data: any) => {
@@ -105,15 +116,32 @@ class SocketService {
         this.onProviderAssigned = callback;
     }
 
+    setOnComplaintAssigned(callback: (data: any) => void) {
+        this.onComplaintAssigned = callback;
+    }
+
+    /**
+     * Simulate receiving a complaint:created event locally (for testing).
+     * This invokes the registered callback directly without going to the server.
+     */
+    simulateComplaintCreated(data: any) {
+        this.onComplaintCreated?.(data);
+    }
+
     disconnect() {
         this._socket?.disconnect();
         this._socket = null;
     }
 
-    reconnect() {
-        if (this.userId) {
-            this.init(this.userId);
-        }
+    /**
+     * Reconnect after app foreground or network restore.
+     * Disconnects existing socket (if any) then inits a fresh connection.
+     */
+    reconnect(userId: string) {
+        this.userId = userId;
+        if (!this.userId) return;
+        this.disconnect();
+        this.init(this.userId);
     }
 }
 

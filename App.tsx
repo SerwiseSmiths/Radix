@@ -1,4 +1,5 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
+import { AppState, AppStateStatus } from "react-native";
 import { AuthProvider, useAuth } from "./src/context/Auth.context";
 import RootNavigator from "./src/navigator/Root.navigator";
 import { firebase } from "@react-native-firebase/auth";
@@ -8,19 +9,48 @@ import SocketService from "./src/services/Socket.service";
 
 function AppContent() {
   const { user } = useAuth();
+  const appStateRef = useRef<AppStateStatus>(AppState.currentState);
 
+  // Connect socket when user is set (login or app reopen with stored session).
+  // No disconnect in cleanup — avoids killing the socket when user just became available (cold start).
   useEffect(() => {
     if (user?._id) {
       console.log("🔌 Initializing socket for user:", user._id);
       SocketService.init(user._id);
+
+      // Fallback: if still not connected after a delay (e.g. slow network), reconnect once
+      const fallback = setTimeout(() => {
+        if (user?._id && !SocketService.isConnected()) {
+          console.log("🔌 Socket not connected after delay — reconnecting");
+          SocketService.reconnect(user._id);
+        }
+      }, 2000);
+      return () => clearTimeout(fallback);
     } else {
       SocketService.disconnect();
+      return () => {};
     }
-
-    return () => {
-      SocketService.disconnect();
-    };
   }, [user]);
+
+  // Reconnect when app comes back to foreground (background/inactive → active)
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState: AppStateStatus) => {
+      const wasBackground = appStateRef.current === "background" || appStateRef.current === "inactive";
+      appStateRef.current = nextState;
+
+      if (nextState === "active" && user?._id) {
+        if (wasBackground) {
+          console.log("🔌 App foregrounded — reconnecting socket");
+          SocketService.reconnect(user._id);
+        } else if (!SocketService.isConnected()) {
+          console.log("🔌 App active but socket disconnected — reconnecting");
+          SocketService.reconnect(user._id);
+        }
+      }
+    });
+
+    return () => subscription.remove();
+  }, [user?._id]);
 
   return (
     <ApplianceProvider>

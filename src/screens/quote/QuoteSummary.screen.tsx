@@ -1,13 +1,16 @@
 import React, { use, useEffect, useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, Modal } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, Modal, Alert } from "react-native";
 import SwipeButton from "rn-swipe-button";
 import Icon from "react-native-vector-icons/Feather";
+import api from "../../config/api.config";
+import ComplaintService from "../../services/Complaint.service";
 
 // import React, { useEffect, useState } from "react";
 // import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image } from "react-native";
 // import SwipeButton from "rn-swipe-button";
 
 interface QuoteItem {
+  id: number; // Strapi part ID
   name: string;
   category: string;
   price: number;
@@ -16,6 +19,7 @@ interface QuoteItem {
 
 interface QuoteSummaryProps {
   items: QuoteItem[];
+  complaintId: string; // Required complaintId
   onComplete?: (updatedItems: QuoteItem[]) => void;
   onQtyChange?: (updatedItems: QuoteItem[]) => void;
   onDelete?: (updatedItems: QuoteItem[]) => void;
@@ -25,6 +29,7 @@ interface QuoteSummaryProps {
 
 const QuoteSummary: React.FC<QuoteSummaryProps> = ({
   items,
+  complaintId,
   onComplete,
   onQtyChange,
   onDelete,
@@ -58,98 +63,125 @@ const QuoteSummary: React.FC<QuoteSummaryProps> = ({
   };
 
 
-  const handleComplete = () => {
-    setCompleted(true);
-    onComplete && onComplete(list);
+  const handleComplete = async () => {
+    try {
+      setCompleted(true);
 
-    setTimeout(() => {
-    onClose();  // 👈 CLOSE POPUP
-  }, 500);
+      // Calculate total from items
+      const total = list.reduce((sum, item) => sum + (item.price * item.qty), 0);
+
+      // Create quote with Strapi part IDs
+      const quoteResponse = await api.post('/quote', {
+        items: list.map(item => item.id), // Strapi part IDs
+        total: total,
+      });
+
+      const quoteId = quoteResponse.data.data.quote._id;
+      console.log('Quote created with Strapi part IDs, total:', total, 'ID:', quoteId);
+
+      // Remove # symbol from complaintId if present
+      const cleanComplaintId = complaintId.replace('#', '');
+
+      // Link quote to complaint (this also updates stage to APPROVAL)
+      await ComplaintService.addQuoteToComplaint(cleanComplaintId, quoteId);
+      console.log('Quote added to complaint, stage updated to APPROVAL');
+
+      // Call parent callback
+      onComplete && onComplete(list);
+
+      setTimeout(() => {
+        onClose();  // Close popup
+      }, 500);
+    } catch (error: any) {
+      console.error('Failed to submit quote:', error);
+      Alert.alert('Error', 'Failed to submit quote. Please try again.');
+      setCompleted(false); // Reset on error
+    }
   };
 
 
   return (
     <Modal transparent visible={visible} animationType="slide">
-    <View style={styles.container}>
-      <View style={styles.card}>
-        <Text style={styles.title}>Confirm Quote</Text>
+      <View style={styles.container}>
+        <View style={styles.card}>
+          <Text style={styles.title}>Confirm Quote</Text>
 
-        <ScrollView style={{ marginTop: 10 }}>
-          {list.map((item, index) => (
-            <View key={index} style={styles.row}>
+          <ScrollView style={{ marginTop: 10 }}>
+            {list.map((item, index) => (
+              <View key={index} style={styles.row}>
 
-              {/* LEFT */}
-              <View style={styles.leftSection}>
-                <View style={styles.iconBox} />
+                {/* LEFT */}
+                <View style={styles.leftSection}>
+                  <View style={styles.iconBox} />
 
-                <View>
-                  <Text style={styles.itemName}>{item.name}</Text>
-                  <Text style={styles.subText}>{item.category}</Text>
+                  <View>
+                    <Text style={styles.itemName}>{item.name}</Text>
+                    <Text style={styles.subText}>{item.category}</Text>
 
-                  {/* Counter */}
-                  <View style={styles.counterRow}>
-                    <TouchableOpacity
-                      style={styles.counterBtn}
-                      onPress={() => updateQty(index, "dec")}
-                    >
-                      <Text style={styles.counterSymbol}>−</Text>
-                    </TouchableOpacity>
+                    {/* Counter */}
+                    <View style={styles.counterRow}>
+                      <TouchableOpacity
+                        style={styles.counterBtn}
+                        onPress={() => updateQty(index, "dec")}
+                      >
+                        <Text style={styles.counterSymbol}>−</Text>
+                      </TouchableOpacity>
 
-                    <Text style={styles.counterValue}>{item.qty}</Text>
+                      <Text style={styles.counterValue}>{item.qty}</Text>
 
-                    <TouchableOpacity
-                      style={styles.counterBtn}
-                      onPress={() => updateQty(index, "inc")}
-                    >
-                      <Text style={styles.counterSymbol}>+</Text>
-                    </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.counterBtn}
+                        onPress={() => updateQty(index, "inc")}
+                      >
+                        <Text style={styles.counterSymbol}>+</Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
                 </View>
-              </View>
 
-              {/* RIGHT */}
-              <View style={styles.rightSection}>
-                <TouchableOpacity onPress={() => deleteItem(index)}>
-                  <Image
-                    source={require("../../assets/dustbin.png")}
-                    style={{ width: 20, height: 20, resizeMode: "contain" }}
-                  />
-                </TouchableOpacity>
+                {/* RIGHT */}
+                <View style={styles.rightSection}>
+                  <TouchableOpacity onPress={() => deleteItem(index)}>
+                    <Image
+                      source={require("../../assets/dustbin.png")}
+                      style={{ width: 20, height: 20, resizeMode: "contain" }}
+                    />
+                  </TouchableOpacity>
 
-                <Text style={styles.priceText}>₹{item.price}</Text>
-              </View>
-            </View>
-          ))}
-        </ScrollView>
-
-        {/* SWIPE */}
-        <View style={{ marginTop: 20 }}>
-          {completed ? (
-            <TouchableOpacity style={styles.completeBtn}>
-              <Text style={styles.completeText}>Complete</Text>
-            </TouchableOpacity>
-          ) : (
-            <SwipeButton
-              height={55}
-              swipeSuccessThreshold={70}
-              title="Swipe to Right"
-              titleStyles={styles.swipeText}
-              railBackgroundColor="#ffffff"
-              railFillBackgroundColor="#1F9B32"
-              containerStyles={styles.swipeBox}
-              thumbIconBackgroundColor="#1F9B32"
-              thumbIconBorderColor="#1F9B32"
-              thumbIconComponent={() => (
-                <View style={styles.swipeThumb}>
-                  <Text style={styles.swipeIcon}>→</Text>
+                  <Text style={styles.priceText}>₹{item.price}</Text>
                 </View>
-              )}
-              onSwipeSuccess={handleComplete}
-            />
-          )}
+              </View>
+            ))}
+          </ScrollView>
+
+          {/* SWIPE */}
+          <View style={{ marginTop: 20 }}>
+            {completed ? (
+              <TouchableOpacity style={styles.completeBtn}>
+                <Text style={styles.completeText}>Complete</Text>
+              </TouchableOpacity>
+            ) : (
+              <SwipeButton
+                height={55}
+                swipeSuccessThreshold={70}
+                title="Swipe to Right"
+                titleStyles={styles.swipeText}
+                railBackgroundColor="#ffffff"
+                railFillBackgroundColor="#1F9B32"
+                containerStyles={styles.swipeBox}
+                thumbIconBackgroundColor="#1F9B32"
+                thumbIconBorderColor="#1F9B32"
+                thumbIconComponent={() => (
+                  <View style={styles.swipeThumb}>
+                    <Text style={styles.swipeIcon}>→</Text>
+                  </View>
+                )}
+                onSwipeSuccess={handleComplete}
+              />
+            )}
+          </View>
         </View>
       </View>
-    </View>
     </Modal>
   );
 };

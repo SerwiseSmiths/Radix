@@ -83,6 +83,60 @@ class ComplaintService {
             throw error;
         }
     }
+
+    /**
+     * Generate entry QR code (customer only)
+     */
+    async generateEntryQr(complaintId: string) {
+        try {
+            const response = await api.post(`/complaint/${complaintId}/qr/generate`);
+            return response.data;
+        } catch (error) {
+            console.error(`Failed to generate entry QR:`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Validate entry QR code (provider only)
+     */
+    async validateEntryQr(complaintId: string, token: string) {
+        try {
+            const response = await api.post(`/complaint/${complaintId}/qr/validate`, {
+                token,
+            });
+            return response.data;
+        } catch (error) {
+            console.error(`Failed to validate entry QR:`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Provider accepts complaint assignment (from new job popup)
+     */
+    async acceptComplaintAssignment(complaintId: string) {
+        try {
+            const response = await api.patch(`/complaint/${complaintId}/accept`);
+            return response.data;
+        } catch (error) {
+            console.error('Failed to accept complaint assignment:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * Provider rejects complaint assignment (from new job popup)
+     */
+    async rejectComplaintAssignment(complaintId: string) {
+        try {
+            const response = await api.patch(`/complaint/${complaintId}/reject-assignment`);
+            return response.data;
+        } catch (error) {
+            console.error('Failed to reject complaint assignment:', error);
+            throw error;
+        }
+    }
 }
 
 export default new ComplaintService();
