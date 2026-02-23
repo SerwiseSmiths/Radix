@@ -13,6 +13,9 @@
       android:theme="@style/AppTheme"
       android:usesCleartextTraffic="${usesCleartextTraffic}"
       android:supportsRtl="true">
+      <meta-data
+        android:name="com.truecaller.android.sdk.PartnerKey"
+        android:value="@string/truecaller_client_id" />
       <activity
         android:name=".MainActivity"
         android:label="@string/app_name"

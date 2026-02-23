@@ -1,4 +1,3 @@
-import { FirebaseAuthTypes } from "@react-native-firebase/auth";
 import { NavigatorScreenParams } from "@react-navigation/native";
 
 export type RootStackParamList = {
@@ -29,8 +28,7 @@ export type AuthStackParamList = {
   RefCode: undefined,
   MobNo: undefined,
   Otp: {
-    confirmation: FirebaseAuthTypes.ConfirmationResult,
-    phone: string
+    phone: string;
   },
   ProfilePicture: undefined
 };

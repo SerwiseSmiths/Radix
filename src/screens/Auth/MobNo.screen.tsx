@@ -8,18 +8,19 @@ import {
   KeyboardAvoidingView,
   Platform,
   Keyboard,
+  NativeModules,
 } from "react-native";
 import BtnBlack from "../../components/BtnBlack.component";
 import { StackScreenProps } from "@react-navigation/stack";
 import { AuthStackParamList } from "../../navigator/type";
-import { AuthStorage } from "../../utils/AuthStorage.util";
 import { useFocusEffect } from "@react-navigation/native";
-import { firebaseAuth } from "../../config/firebase.config";
-import type { FirebaseAuthTypes } from "@react-native-firebase/auth";
+import api from "../../config/api.config";
+import { useAuth } from "../../context/Auth.context";
 
 type MobileNoScreenProps = StackScreenProps<AuthStackParamList, "MobNo">;
 
 const MobileNoScreen: React.FC<MobileNoScreenProps> = ({ navigation }) => {
+  const { login } = useAuth();
   const [phone, setPhone] = useState("");
   const inputRef = useRef<TextInput>(null);
   const [isKeyboardVisible, setKeyboardVisible] = useState(false);
@@ -58,33 +59,76 @@ const MobileNoScreen: React.FC<MobileNoScreenProps> = ({ navigation }) => {
       setSending(true);
       setErrorMsg("");
 
-      // Send OTP via Firebase
-      const phoneNumber = `+91${phone}`;
-      const confirmation = await firebaseAuth.signInWithPhoneNumber(phoneNumber);
-
-      console.log("OTP sent successfully via Firebase");
-
-      // Navigate to OTP screen with confirmation object
-      navigation.navigate("Otp", {
-        confirmation,
-        phone
+      const res = await api.post("/auth/otp/generate", {
+        phoneNo: phone,
       });
 
-    } catch (e: any) {
-      console.error("Firebase OTP send error:", e);
-
-      // Handle Firebase-specific errors
-      if (e.code === 'auth/invalid-phone-number') {
-        setErrorMsg("Invalid phone number format");
-      } else if (e.code === 'auth/too-many-requests') {
-        setErrorMsg("Too many requests. Please try again later");
-      } else if (e.code === 'auth/quota-exceeded') {
-        setErrorMsg("SMS quota exceeded. Please contact support");
+      if (res.status === 200) {
+        navigation.navigate("Otp", {
+          phone,
+        });
       } else {
         setErrorMsg("Failed to send OTP. Please try again");
       }
+    } catch (e: any) {
+      console.error("Backend OTP send error:", e?.response?.data || e?.message);
+      setErrorMsg("Failed to send OTP. Please try again");
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleTruecallerLogin = async () => {
+    const { TruecallerAuthModule } = NativeModules as any;
+
+    if (!TruecallerAuthModule) {
+      setErrorMsg("Truecaller not available. Please use OTP instead.");
+      return;
+    }
+
+    try {
+      setErrorMsg("");
+      const result = await TruecallerAuthModule.authenticate();
+
+      if (!result || result.error) {
+        setErrorMsg("Truecaller login cancelled or failed. Please use OTP instead.");
+        return;
+      }
+
+      const { payload, signature, requestNonce } = result;
+
+      if (!payload || !signature || !requestNonce) {
+        setErrorMsg("Invalid Truecaller response. Please use OTP instead.");
+        return;
+      }
+
+      const res = await api.post("/auth/truecaller/verify", {
+        payload,
+        signature,
+        requestNonce,
+        userType: "provider",
+      });
+
+      if (res.status === 200) {
+        const { tokens, user } = res.data.data;
+        if (tokens?.accessToken && tokens?.refreshToken) {
+          await login(
+            { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken },
+            user
+          );
+
+          navigation.reset({
+            index: 0,
+            routes: [{ name: "Main" as never }],
+          });
+          return;
+        }
+      }
+
+      setErrorMsg("Truecaller login failed. Please use OTP instead.");
+    } catch (e) {
+      console.error("Truecaller login failed:", e);
+      setErrorMsg("Truecaller login failed. Please use OTP instead.");
     }
   };
 
@@ -135,6 +179,14 @@ const MobileNoScreen: React.FC<MobileNoScreenProps> = ({ navigation }) => {
           text={sending ? "Sending..." : "Join As Professional"}
           onPress={sendOtp}
           disabled={phone.length !== 10 || sending}
+        />
+      </View>
+
+      <View style={styles.btnWrap}>
+        <BtnBlack
+          text="Continue with Truecaller"
+          onPress={handleTruecallerLogin}
+          disabled={sending}
         />
       </View>
     </KeyboardAvoidingView>

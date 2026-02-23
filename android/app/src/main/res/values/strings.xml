@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Radix</string>
+    <!-- Replace with your Truecaller Client ID from https://developer.truecaller.com/ -->
+    <string name="truecaller_client_id">w7t75pcugep61yyw836ckcwhdukrazi0kw1emoiyagy</string>
 </resources>

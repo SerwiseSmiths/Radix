@@ -9,8 +9,6 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from "react-native";
-import { firebaseAuth } from "../../config/firebase.config";
-import type { FirebaseAuthTypes } from "@react-native-firebase/auth";
 import api from "../../config/api.config";
 import { useAuth } from "../../context/Auth.context";
 
@@ -22,9 +20,6 @@ interface Props {
 const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
   const { login } = useAuth();
   const { phone } = route.params;
-  const [confirmation, setConfirmation] = useState<FirebaseAuthTypes.ConfirmationResult | null>(
-    route.params?.confirmation || null
-  );
 
   const inputs = useRef<Array<TextInput | null>>([]);
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
@@ -87,17 +82,18 @@ const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
       setResending(true);
       setErrorMsg("");
 
-      // Resend OTP via Firebase
-      const phoneNumber = `+91${phone}`;
-      const newConfirmation = await firebaseAuth.signInWithPhoneNumber(phoneNumber);
+      const res = await api.post("/auth/otp/generate", {
+        phoneNo: phone,
+      });
 
-      setConfirmation(newConfirmation);
-      setTimer(30); // Reset timer
-      setOtp(["", "", "", "", "", ""]); // Clear OTP inputs
-      console.log("OTP resent successfully");
-
+      if (res.status === 200) {
+        setTimer(30);
+        setOtp(["", "", "", "", "", ""]);
+      } else {
+        setErrorMsg("Failed to resend OTP. Please try again");
+      }
     } catch (e: any) {
-      console.error("OTP resend error:", e);
+      console.error("OTP resend error:", e?.response?.data || e?.message);
       setErrorMsg("Failed to resend OTP. Please try again");
     } finally {
       setResending(false);
@@ -116,52 +112,39 @@ const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
       setVerifying(true);
       setErrorMsg("");
 
-      // Verify OTP with Firebase
-      if (!confirmation) {
-        setErrorMsg("No confirmation available. Please resend OTP");
-        return;
-      }
+      const res = await api.post("/auth/otp/verify", {
+        phoneNo: phone,
+        otp: code,
+        userType: "provider",
+        flow: "login",
+      });
 
-      const result = await confirmation.confirm(code);
-      console.log("Firebase OTP verified:", result?.user?.uid);
+      if (res.status === 200) {
+        const { tokens, user } = res.data.data;
+        if (tokens?.accessToken && tokens?.refreshToken) {
+          await login(
+            { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken },
+            user
+          );
 
-      // After Firebase verification, authenticate with backend
-      try {
-        const res = await api.post("/auth/login", {
-          phoneNo: phone,
-          userType: 'provider' // Radix app is for service providers
-        });
-
-        if (res.status === 200) {
-          const { tokens, user } = res.data.data;
-          if (tokens?.accessToken && tokens?.refreshToken) {
-            // Update auth context — Root.navigator will re-render automatically
-            await login(
-              { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken },
-              user
-            );
-
-            // ✅ Explicit navigation fallback in case context re-render is slow
-            if (user?.profileImage) {
-              navigation.reset({ index: 0, routes: [{ name: "Main" }] });
-            } else {
-              navigation.reset({ index: 0, routes: [{ name: "ProfileSetup" }] });
-            }
+          if (user?.profileImage) {
+            navigation.reset({ index: 0, routes: [{ name: "Main" }] });
+          } else {
+            navigation.reset({ index: 0, routes: [{ name: "ProfileSetup" }] });
           }
+          return;
         }
-      } catch (backendError) {
-        // If user doesn't exist in backend, navigate to RefCode (new user)
-        console.log("User not found in backend, navigating to RefCode");
-        navigation.navigate("RefCode");
       }
-    } catch (e: any) {
-      console.error("OTP verification error:", e);
 
-      // Handle Firebase-specific errors
-      if (e.code === 'auth/invalid-verification-code') {
-        setErrorMsg("Invalid OTP. Please check and try again");
-      } else if (e.code === 'auth/code-expired') {
-        setErrorMsg("OTP expired. Please request a new code");
+      setErrorMsg("Verification failed. Please try again");
+    } catch (e: any) {
+      console.error("OTP verification error:", e?.response?.data || e?.message);
+
+      if (e?.response?.status === 400) {
+        setErrorMsg(e?.response?.data?.message ?? "Invalid or expired OTP");
+      } else if (e?.response?.status === 404) {
+        // User not found, treat as new user flow
+        navigation.navigate("RefCode");
       } else {
         setErrorMsg("Verification failed. Please try again");
       }

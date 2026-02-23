@@ -1,0 +1,852 @@
+diff --git a/node_modules/react-native-truecaller-sdk/android/build.gradle b/node_modules/react-native-truecaller-sdk/android/build.gradle
+index e34fe97..7b20d73 100644
+--- a/node_modules/react-native-truecaller-sdk/android/build.gradle
++++ b/node_modules/react-native-truecaller-sdk/android/build.gradle
+@@ -3,7 +3,7 @@ buildscript {
+ 
+     repositories {
+         google()
+-        jcenter()
++        mavenCentral()
+     }
+     dependencies {
+         classpath 'com.android.tools.build:gradle:3.0.1'
+@@ -14,7 +14,7 @@ buildscript {
+ allprojects {
+     repositories {
+         mavenLocal()
+-        jcenter()
++        mavenCentral()
+         maven {
+             // All of React Native (JS, Obj-C sources, Android binaries) is installed from npm
+             url "$rootDir/../node_modules/react-native/android"
+@@ -27,11 +27,11 @@ allprojects {
+ apply plugin: 'com.android.library'
+ 
+ android {
+-    compileSdkVersion 26
++    compileSdk rootProject.ext.compileSdkVersion
+ 
+     defaultConfig {
+-        minSdkVersion 16
+-        targetSdkVersion 26
++        minSdkVersion rootProject.ext.minSdkVersion
++        targetSdkVersion rootProject.ext.targetSdkVersion
+         versionCode 1
+         versionName "1.0"
+     }
+@@ -40,8 +40,8 @@ android {
+ 
+ 
+ dependencies {
+-    compile 'com.facebook.react:react-native:+'
+-    compile files('libs/truesdk-v0.7-releasePartner.aar')
+-    //compile(name: "truesdk-0.6", ext: "aar")
+-
++    implementation 'com.facebook.react:react-native:+'
++    implementation files('libs/truesdk-v0.7-releasePartner.aar')
++    //implementation(name: "truesdk-0.6", ext: "aar")
++    implementation "androidx.legacy:legacy-support-v4:1.0.0"
+ }
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/generated/source/buildConfig/debug/aa/truecaller/BuildConfig.java b/node_modules/react-native-truecaller-sdk/android/build/generated/source/buildConfig/debug/aa/truecaller/BuildConfig.java
+index f4b50a1..cfcc1aa 100644
+--- a/node_modules/react-native-truecaller-sdk/android/build/generated/source/buildConfig/debug/aa/truecaller/BuildConfig.java
++++ b/node_modules/react-native-truecaller-sdk/android/build/generated/source/buildConfig/debug/aa/truecaller/BuildConfig.java
+@@ -5,9 +5,6 @@ package aa.truecaller;
+ 
+ public final class BuildConfig {
+   public static final boolean DEBUG = Boolean.parseBoolean("true");
+-  public static final String APPLICATION_ID = "aa.truecaller";
++  public static final String LIBRARY_PACKAGE_NAME = "aa.truecaller";
+   public static final String BUILD_TYPE = "debug";
+-  public static final String FLAVOR = "";
+-  public static final int VERSION_CODE = 1;
+-  public static final String VERSION_NAME = "1.0";
+ }
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/AndroidManifest.xml b/node_modules/react-native-truecaller-sdk/android/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/AndroidManifest.xml
+index 8b838c3..0462414 100644
+--- a/node_modules/react-native-truecaller-sdk/android/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/AndroidManifest.xml
++++ b/node_modules/react-native-truecaller-sdk/android/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/AndroidManifest.xml
+@@ -1,14 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+-    package="aa.truecaller"
+-    android:versionCode="1"
+-    android:versionName="1.0" >
++    package="aa.truecaller" >
+ 
+-    <uses-sdk
+-        android:minSdkVersion="16"
+-        android:targetSdkVersion="26" />
+-
+-    <application android:label="@string/app_name" >
+-    </application>
++    <uses-sdk android:minSdkVersion="24" />
+ 
+ </manifest>
+\ No newline at end of file
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/output-metadata.json b/node_modules/react-native-truecaller-sdk/android/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/output-metadata.json
+new file mode 100644
+index 0000000..dcb1665
+--- /dev/null
++++ b/node_modules/react-native-truecaller-sdk/android/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/output-metadata.json
+@@ -0,0 +1,18 @@
++{
++  "version": 3,
++  "artifactType": {
++    "type": "AAPT_FRIENDLY_MERGED_MANIFESTS",
++    "kind": "Directory"
++  },
++  "applicationId": "aa.truecaller",
++  "variantName": "debug",
++  "elements": [
++    {
++      "type": "SINGLE",
++      "filters": [],
++      "attributes": [],
++      "outputFile": "AndroidManifest.xml"
++    }
++  ],
++  "elementType": "File"
++}
+\ No newline at end of file
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/output.json b/node_modules/react-native-truecaller-sdk/android/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/output.json
+deleted file mode 100644
+index c31d717..0000000
+--- a/node_modules/react-native-truecaller-sdk/android/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/output.json
++++ /dev/null
+@@ -1 +0,0 @@
+-[{"outputType":{"type":"AAPT_FRIENDLY_MERGED_MANIFESTS"},"apkInfo":{"type":"MAIN","splits":[],"versionCode":1,"versionName":"1.0","enabled":true,"outputFile":"react-native-truecaller-sdk-debug.aar","fullName":"debug","baseName":"debug"},"path":"AndroidManifest.xml","properties":{"packageId":"aa.truecaller","split":""}}]
+\ No newline at end of file
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/aar_metadata/debug/writeDebugAarMetadata/aar-metadata.properties b/node_modules/react-native-truecaller-sdk/android/build/intermediates/aar_metadata/debug/writeDebugAarMetadata/aar-metadata.properties
+new file mode 100644
+index 0000000..1211b1e
+--- /dev/null
++++ b/node_modules/react-native-truecaller-sdk/android/build/intermediates/aar_metadata/debug/writeDebugAarMetadata/aar-metadata.properties
+@@ -0,0 +1,6 @@
++aarFormatVersion=1.0
++aarMetadataVersion=1.0
++minCompileSdk=1
++minCompileSdkExtension=0
++minAndroidGradlePluginVersion=1.0.0
++coreLibraryDesugaringEnabled=false
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/annotation_processor_list/debug/javaPreCompileDebug/annotationProcessors.json b/node_modules/react-native-truecaller-sdk/android/build/intermediates/annotation_processor_list/debug/javaPreCompileDebug/annotationProcessors.json
+index 0637a08..9e26dfe 100644
+--- a/node_modules/react-native-truecaller-sdk/android/build/intermediates/annotation_processor_list/debug/javaPreCompileDebug/annotationProcessors.json
++++ b/node_modules/react-native-truecaller-sdk/android/build/intermediates/annotation_processor_list/debug/javaPreCompileDebug/annotationProcessors.json
+@@ -1 +1 @@
+-[]
+\ No newline at end of file
++{}
+\ No newline at end of file
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/compile_r_class_jar/debug/generateDebugRFile/R.jar b/node_modules/react-native-truecaller-sdk/android/build/intermediates/compile_r_class_jar/debug/generateDebugRFile/R.jar
+new file mode 100644
+index 0000000..240604f
+Binary files /dev/null and b/node_modules/react-native-truecaller-sdk/android/build/intermediates/compile_r_class_jar/debug/generateDebugRFile/R.jar differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/compile_symbol_list/debug/generateDebugRFile/R.txt b/node_modules/react-native-truecaller-sdk/android/build/intermediates/compile_symbol_list/debug/generateDebugRFile/R.txt
+new file mode 100644
+index 0000000..e69de29
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/incremental/debug/packageDebugResources/compile-file-map.properties b/node_modules/react-native-truecaller-sdk/android/build/intermediates/incremental/debug/packageDebugResources/compile-file-map.properties
+new file mode 100644
+index 0000000..ea51a5f
+--- /dev/null
++++ b/node_modules/react-native-truecaller-sdk/android/build/intermediates/incremental/debug/packageDebugResources/compile-file-map.properties
+@@ -0,0 +1 @@
++#Tue Feb 24 01:13:09 IST 2026
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/incremental/debug/packageDebugResources/merger.xml b/node_modules/react-native-truecaller-sdk/android/build/intermediates/incremental/debug/packageDebugResources/merger.xml
+new file mode 100644
+index 0000000..3e1606d
+--- /dev/null
++++ b/node_modules/react-native-truecaller-sdk/android/build/intermediates/incremental/debug/packageDebugResources/merger.xml
+@@ -0,0 +1,2 @@
++<?xml version="1.0" encoding="utf-8"?>
++<merger version="3"><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="main$Generated" generated="true" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="D:\ServiceSmith\apps\Radix\node_modules\react-native-truecaller-sdk\android\src\main\res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="main" generated-set="main$Generated" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="D:\ServiceSmith\apps\Radix\node_modules\react-native-truecaller-sdk\android\src\main\res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="debug$Generated" generated="true" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="D:\ServiceSmith\apps\Radix\node_modules\react-native-truecaller-sdk\android\src\debug\res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="debug" generated-set="debug$Generated" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="D:\ServiceSmith\apps\Radix\node_modules\react-native-truecaller-sdk\android\src\debug\res"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="generated$Generated" generated="true" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="D:\ServiceSmith\apps\Radix\node_modules\react-native-truecaller-sdk\android\build\generated\res\resValues\debug"/></dataSet><dataSet aapt-namespace="http://schemas.android.com/apk/res-auto" config="generated" generated-set="generated$Generated" ignore_pattern="!.svn:!.git:!.ds_store:!*.scc:.*:&lt;dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"><source path="D:\ServiceSmith\apps\Radix\node_modules\react-native-truecaller-sdk\android\build\generated\res\resValues\debug"/></dataSet><mergedItems/></merger>
+\ No newline at end of file
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/BuildConfig.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/BuildConfig.class
+deleted file mode 100644
+index acc4352..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/BuildConfig.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$anim.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$anim.class
+deleted file mode 100644
+index 7368b7e..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$anim.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$attr.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$attr.class
+deleted file mode 100644
+index 93403d1..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$attr.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$bool.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$bool.class
+deleted file mode 100644
+index c90057c..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$bool.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$color.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$color.class
+deleted file mode 100644
+index 34677c1..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$color.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$dimen.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$dimen.class
+deleted file mode 100644
+index d3b668f..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$dimen.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$drawable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$drawable.class
+deleted file mode 100644
+index bf8b13b..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$drawable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$id.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$id.class
+deleted file mode 100644
+index f954637..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$id.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$integer.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$integer.class
+deleted file mode 100644
+index 51a9500..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$integer.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$layout.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$layout.class
+deleted file mode 100644
+index 4febbe5..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$layout.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$string.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$string.class
+deleted file mode 100644
+index 27a4f1e..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$string.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$style.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$style.class
+deleted file mode 100644
+index 8abc08d..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$style.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$styleable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$styleable.class
+deleted file mode 100644
+index 52f23c5..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$styleable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$xml.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$xml.class
+deleted file mode 100644
+index ca98cb7..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R$xml.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R.class
+deleted file mode 100644
+index b0e4e55..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/TruecallerModule$1.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/TruecallerModule$1.class
+deleted file mode 100644
+index bb3a9bb..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/TruecallerModule$1.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/TruecallerModule.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/TruecallerModule.class
+deleted file mode 100644
+index 16733ad..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/TruecallerModule.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/TruecallerPackage.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/TruecallerPackage.class
+deleted file mode 100644
+index 8b09ed8..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/aa/truecaller/TruecallerPackage.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/arch/core/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/arch/core/R.class
+deleted file mode 100644
+index f74ab6f..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/arch/core/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/arch/lifecycle/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/arch/lifecycle/R.class
+deleted file mode 100644
+index c52407b..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/arch/lifecycle/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/arch/lifecycle/livedata/core/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/arch/lifecycle/livedata/core/R.class
+deleted file mode 100644
+index 85462a4..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/arch/lifecycle/livedata/core/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/arch/lifecycle/viewmodel/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/arch/lifecycle/viewmodel/R.class
+deleted file mode 100644
+index 53678cf..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/arch/lifecycle/viewmodel/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$attr.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$attr.class
+deleted file mode 100644
+index 7d1d052..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$attr.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$bool.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$bool.class
+deleted file mode 100644
+index 6802f1a..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$bool.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$color.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$color.class
+deleted file mode 100644
+index 67831a7..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$color.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$dimen.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$dimen.class
+deleted file mode 100644
+index a441a47..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$dimen.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$drawable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$drawable.class
+deleted file mode 100644
+index f530623..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$drawable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$id.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$id.class
+deleted file mode 100644
+index 146ea4e..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$id.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$integer.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$integer.class
+deleted file mode 100644
+index c962687..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$integer.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$layout.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$layout.class
+deleted file mode 100644
+index 10b5f47..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$layout.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$string.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$string.class
+deleted file mode 100644
+index c75ee1e..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$string.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$style.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$style.class
+deleted file mode 100644
+index 0a503e7..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$style.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$styleable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$styleable.class
+deleted file mode 100644
+index 924cd77..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R$styleable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R.class
+deleted file mode 100644
+index 2cc664d..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/compat/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$attr.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$attr.class
+deleted file mode 100644
+index 23f179a..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$attr.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$bool.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$bool.class
+deleted file mode 100644
+index ef11c5a..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$bool.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$color.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$color.class
+deleted file mode 100644
+index 7c665c1..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$color.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$dimen.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$dimen.class
+deleted file mode 100644
+index 053d986..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$dimen.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$drawable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$drawable.class
+deleted file mode 100644
+index 6feedcd..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$drawable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$id.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$id.class
+deleted file mode 100644
+index bffefb8..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$id.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$integer.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$integer.class
+deleted file mode 100644
+index 1d08809..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$integer.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$layout.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$layout.class
+deleted file mode 100644
+index e220e9f..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$layout.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$string.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$string.class
+deleted file mode 100644
+index af60e88..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$string.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$style.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$style.class
+deleted file mode 100644
+index 14bbb24..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$style.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$styleable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$styleable.class
+deleted file mode 100644
+index e1dc41d..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R$styleable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R.class
+deleted file mode 100644
+index a3dbd0c..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreui/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$attr.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$attr.class
+deleted file mode 100644
+index 3c93a98..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$attr.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$bool.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$bool.class
+deleted file mode 100644
+index 8f83f4c..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$bool.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$color.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$color.class
+deleted file mode 100644
+index 4c40a7b..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$color.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$dimen.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$dimen.class
+deleted file mode 100644
+index 6cb1d64..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$dimen.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$drawable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$drawable.class
+deleted file mode 100644
+index 560082f..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$drawable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$id.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$id.class
+deleted file mode 100644
+index 4c4e4d5..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$id.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$integer.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$integer.class
+deleted file mode 100644
+index b96a899..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$integer.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$layout.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$layout.class
+deleted file mode 100644
+index 474d53d..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$layout.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$string.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$string.class
+deleted file mode 100644
+index d360256..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$string.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$style.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$style.class
+deleted file mode 100644
+index 8eb9388..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$style.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$styleable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$styleable.class
+deleted file mode 100644
+index ffb36f4..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R$styleable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R.class
+deleted file mode 100644
+index dd1f11b..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/coreutils/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$attr.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$attr.class
+deleted file mode 100644
+index e1fc061..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$attr.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$bool.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$bool.class
+deleted file mode 100644
+index 4da4143..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$bool.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$color.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$color.class
+deleted file mode 100644
+index b7fc742..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$color.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$dimen.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$dimen.class
+deleted file mode 100644
+index 23eed75..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$dimen.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$drawable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$drawable.class
+deleted file mode 100644
+index d56e609..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$drawable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$id.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$id.class
+deleted file mode 100644
+index 535e8a9..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$id.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$integer.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$integer.class
+deleted file mode 100644
+index 555ead6..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$integer.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$layout.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$layout.class
+deleted file mode 100644
+index c7c0c0e..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$layout.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$string.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$string.class
+deleted file mode 100644
+index a1e2aab..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$string.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$style.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$style.class
+deleted file mode 100644
+index 226a4b4..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$style.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$styleable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$styleable.class
+deleted file mode 100644
+index e2c261e..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R$styleable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R.class
+deleted file mode 100644
+index b09e405..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/fragment/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$attr.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$attr.class
+deleted file mode 100644
+index d7d38a1..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$attr.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$bool.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$bool.class
+deleted file mode 100644
+index 6afdd46..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$bool.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$color.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$color.class
+deleted file mode 100644
+index ac7fd70..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$color.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$dimen.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$dimen.class
+deleted file mode 100644
+index 796652c..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$dimen.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$drawable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$drawable.class
+deleted file mode 100644
+index 37942a8..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$drawable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$id.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$id.class
+deleted file mode 100644
+index 19543e7..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$id.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$integer.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$integer.class
+deleted file mode 100644
+index 495a6be..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$integer.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$layout.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$layout.class
+deleted file mode 100644
+index 44c0118..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$layout.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$string.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$string.class
+deleted file mode 100644
+index 24a80d6..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$string.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$style.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$style.class
+deleted file mode 100644
+index 2d24c39..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$style.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$styleable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$styleable.class
+deleted file mode 100644
+index 2548fa7..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R$styleable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R.class
+deleted file mode 100644
+index f880300..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$attr.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$attr.class
+deleted file mode 100644
+index d96d3fa..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$attr.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$bool.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$bool.class
+deleted file mode 100644
+index f6da138..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$bool.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$color.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$color.class
+deleted file mode 100644
+index 94c84ef..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$color.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$dimen.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$dimen.class
+deleted file mode 100644
+index d403991..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$dimen.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$drawable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$drawable.class
+deleted file mode 100644
+index 5b030ff..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$drawable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$id.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$id.class
+deleted file mode 100644
+index dc75b7b..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$id.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$integer.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$integer.class
+deleted file mode 100644
+index f9f4a64..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$integer.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$layout.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$layout.class
+deleted file mode 100644
+index aaf9f20..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$layout.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$string.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$string.class
+deleted file mode 100644
+index 32162dd..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$string.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$style.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$style.class
+deleted file mode 100644
+index bb753ff..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$style.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$styleable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$styleable.class
+deleted file mode 100644
+index 95eee45..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R$styleable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R.class
+deleted file mode 100644
+index 890fa88..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/graphics/drawable/animated/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$anim.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$anim.class
+deleted file mode 100644
+index 09cddd8..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$anim.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$attr.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$attr.class
+deleted file mode 100644
+index f0d358f..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$attr.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$bool.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$bool.class
+deleted file mode 100644
+index a33fe6e..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$bool.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$color.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$color.class
+deleted file mode 100644
+index 0c31380..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$color.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$dimen.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$dimen.class
+deleted file mode 100644
+index 8563af6..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$dimen.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$drawable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$drawable.class
+deleted file mode 100644
+index 94225ac..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$drawable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$id.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$id.class
+deleted file mode 100644
+index 76ade58..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$id.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$integer.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$integer.class
+deleted file mode 100644
+index 9a61bb1..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$integer.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$layout.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$layout.class
+deleted file mode 100644
+index 221bd2b..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$layout.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$string.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$string.class
+deleted file mode 100644
+index a6386b5..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$string.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$style.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$style.class
+deleted file mode 100644
+index 578784d..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$style.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$styleable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$styleable.class
+deleted file mode 100644
+index 3a353fe..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R$styleable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R.class
+deleted file mode 100644
+index c2e3955..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/android/support/v7/appcompat/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/R$attr.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/R$attr.class
+deleted file mode 100644
+index 3c178f8..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/R$attr.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/R$id.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/R$id.class
+deleted file mode 100644
+index dabaa34..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/R$id.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/R$styleable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/R$styleable.class
+deleted file mode 100644
+index 476888d..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/R$styleable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/R.class
+deleted file mode 100644
+index 78fc32d..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/backends/pipeline/R$attr.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/backends/pipeline/R$attr.class
+deleted file mode 100644
+index d51aece..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/backends/pipeline/R$attr.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/backends/pipeline/R$id.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/backends/pipeline/R$id.class
+deleted file mode 100644
+index 33ee6f6..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/backends/pipeline/R$id.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/backends/pipeline/R$styleable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/backends/pipeline/R$styleable.class
+deleted file mode 100644
+index 9b56931..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/backends/pipeline/R$styleable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/backends/pipeline/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/backends/pipeline/R.class
+deleted file mode 100644
+index 1465a04..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/drawee/backends/pipeline/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/fbcore/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/fbcore/R.class
+deleted file mode 100644
+index 0ef6a8c..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/fbcore/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/fbui/textlayoutbuilder/R$styleable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/fbui/textlayoutbuilder/R$styleable.class
+deleted file mode 100644
+index a870bdc..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/fbui/textlayoutbuilder/R$styleable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/fbui/textlayoutbuilder/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/fbui/textlayoutbuilder/R.class
+deleted file mode 100644
+index 2819ea0..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/fbui/textlayoutbuilder/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/imagepipeline/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/imagepipeline/R.class
+deleted file mode 100644
+index c1d0bd5..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/imagepipeline/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/imagepipeline/backends/okhttp3/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/imagepipeline/backends/okhttp3/R.class
+deleted file mode 100644
+index a706585..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/imagepipeline/backends/okhttp3/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/imagepipelinebase/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/imagepipelinebase/R.class
+deleted file mode 100644
+index 02396c5..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/imagepipelinebase/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$anim.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$anim.class
+deleted file mode 100644
+index 58fc1c3..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$anim.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$attr.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$attr.class
+deleted file mode 100644
+index 6f8513f..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$attr.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$bool.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$bool.class
+deleted file mode 100644
+index d2cc282..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$bool.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$color.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$color.class
+deleted file mode 100644
+index 6e1c78e..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$color.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$dimen.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$dimen.class
+deleted file mode 100644
+index 78e6820..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$dimen.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$drawable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$drawable.class
+deleted file mode 100644
+index 1f02425..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$drawable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$id.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$id.class
+deleted file mode 100644
+index 409d181..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$id.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$integer.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$integer.class
+deleted file mode 100644
+index 7a3e16b..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$integer.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$layout.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$layout.class
+deleted file mode 100644
+index 1fa6b34..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$layout.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$string.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$string.class
+deleted file mode 100644
+index b857ee1..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$string.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$style.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$style.class
+deleted file mode 100644
+index 091c8d8..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$style.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$styleable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$styleable.class
+deleted file mode 100644
+index 8cde390..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$styleable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$xml.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$xml.class
+deleted file mode 100644
+index ae56c0b..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R$xml.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R.class
+deleted file mode 100644
+index 60d3638..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/react/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/soloader/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/soloader/R.class
+deleted file mode 100644
+index 336ec46..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/facebook/soloader/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$attr.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$attr.class
+deleted file mode 100644
+index 7733548..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$attr.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$color.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$color.class
+deleted file mode 100644
+index d7e1e1d..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$color.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$dimen.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$dimen.class
+deleted file mode 100644
+index 25bef39..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$dimen.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$drawable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$drawable.class
+deleted file mode 100644
+index 3845760..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$drawable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$id.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$id.class
+deleted file mode 100644
+index ade2bd9..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$id.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$integer.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$integer.class
+deleted file mode 100644
+index 0973275..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$integer.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$layout.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$layout.class
+deleted file mode 100644
+index 5433707..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$layout.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$string.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$string.class
+deleted file mode 100644
+index bc98383..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$string.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$style.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$style.class
+deleted file mode 100644
+index 21222b2..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$style.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$styleable.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$styleable.class
+deleted file mode 100644
+index 2593b59..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R$styleable.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R.class
+deleted file mode 100644
+index 12bc726..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/truecaller/android/sdk/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/org/webkit/android_jsc/R.class b/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/org/webkit/android_jsc/R.class
+deleted file mode 100644
+index 6698f67..0000000
+Binary files a/node_modules/react-native-truecaller-sdk/android/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/org/webkit/android_jsc/R.class and /dev/null differ
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/local_only_symbol_list/debug/parseDebugLocalResources/R-def.txt b/node_modules/react-native-truecaller-sdk/android/build/intermediates/local_only_symbol_list/debug/parseDebugLocalResources/R-def.txt
+new file mode 100644
+index 0000000..78ac5b8
+--- /dev/null
++++ b/node_modules/react-native-truecaller-sdk/android/build/intermediates/local_only_symbol_list/debug/parseDebugLocalResources/R-def.txt
+@@ -0,0 +1,2 @@
++R_DEF: Internal format may change without notice
++local
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/manifest_merge_blame_file/debug/processDebugManifest/manifest-merger-blame-debug-report.txt b/node_modules/react-native-truecaller-sdk/android/build/intermediates/manifest_merge_blame_file/debug/processDebugManifest/manifest-merger-blame-debug-report.txt
+new file mode 100644
+index 0000000..f6a604e
+--- /dev/null
++++ b/node_modules/react-native-truecaller-sdk/android/build/intermediates/manifest_merge_blame_file/debug/processDebugManifest/manifest-merger-blame-debug-report.txt
+@@ -0,0 +1,7 @@
++1<?xml version="1.0" encoding="utf-8"?>
++2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
++3    package="aa.truecaller" >
++4
++5    <uses-sdk android:minSdkVersion="24" />
++6
++7</manifest>
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml b/node_modules/react-native-truecaller-sdk/android/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml
+new file mode 100644
+index 0000000..0462414
+--- /dev/null
++++ b/node_modules/react-native-truecaller-sdk/android/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<manifest xmlns:android="http://schemas.android.com/apk/res/android"
++    package="aa.truecaller" >
++
++    <uses-sdk android:minSdkVersion="24" />
++
++</manifest>
+\ No newline at end of file
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/navigation_json/debug/extractDeepLinksDebug/navigation.json b/node_modules/react-native-truecaller-sdk/android/build/intermediates/navigation_json/debug/extractDeepLinksDebug/navigation.json
+new file mode 100644
+index 0000000..0637a08
+--- /dev/null
++++ b/node_modules/react-native-truecaller-sdk/android/build/intermediates/navigation_json/debug/extractDeepLinksDebug/navigation.json
+@@ -0,0 +1 @@
++[]
+\ No newline at end of file
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/nested_resources_validation_report/debug/generateDebugResources/nestedResourcesValidationReport.txt b/node_modules/react-native-truecaller-sdk/android/build/intermediates/nested_resources_validation_report/debug/generateDebugResources/nestedResourcesValidationReport.txt
+new file mode 100644
+index 0000000..08f4ebe
+--- /dev/null
++++ b/node_modules/react-native-truecaller-sdk/android/build/intermediates/nested_resources_validation_report/debug/generateDebugResources/nestedResourcesValidationReport.txt
+@@ -0,0 +1 @@
++0 Warning/Error
+\ No newline at end of file
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/intermediates/symbol_list_with_package_name/debug/generateDebugRFile/package-aware-r.txt b/node_modules/react-native-truecaller-sdk/android/build/intermediates/symbol_list_with_package_name/debug/generateDebugRFile/package-aware-r.txt
+new file mode 100644
+index 0000000..2fd50c2
+--- /dev/null
++++ b/node_modules/react-native-truecaller-sdk/android/build/intermediates/symbol_list_with_package_name/debug/generateDebugRFile/package-aware-r.txt
+@@ -0,0 +1 @@
++aa.truecaller
+diff --git a/node_modules/react-native-truecaller-sdk/android/build/outputs/logs/manifest-merger-debug-report.txt b/node_modules/react-native-truecaller-sdk/android/build/outputs/logs/manifest-merger-debug-report.txt
+new file mode 100644
+index 0000000..0acc7e4
+--- /dev/null
++++ b/node_modules/react-native-truecaller-sdk/android/build/outputs/logs/manifest-merger-debug-report.txt
+@@ -0,0 +1,17 @@
++-- Merging decision tree log ---
++manifest
++ADDED from D:\ServiceSmith\apps\Radix\node_modules\react-native-truecaller-sdk\android\src\main\AndroidManifest.xml:1:1-3:12
++INJECTED from D:\ServiceSmith\apps\Radix\node_modules\react-native-truecaller-sdk\android\src\main\AndroidManifest.xml:1:1-3:12
++	package
++		ADDED from D:\ServiceSmith\apps\Radix\node_modules\react-native-truecaller-sdk\android\src\main\AndroidManifest.xml:2:5-28
++		INJECTED from D:\ServiceSmith\apps\Radix\node_modules\react-native-truecaller-sdk\android\src\main\AndroidManifest.xml
++	xmlns:android
++		ADDED from D:\ServiceSmith\apps\Radix\node_modules\react-native-truecaller-sdk\android\src\main\AndroidManifest.xml:1:11-69
++uses-sdk
++INJECTED from D:\ServiceSmith\apps\Radix\node_modules\react-native-truecaller-sdk\android\src\main\AndroidManifest.xml reason: use-sdk injection requested
++INJECTED from D:\ServiceSmith\apps\Radix\node_modules\react-native-truecaller-sdk\android\src\main\AndroidManifest.xml
++INJECTED from D:\ServiceSmith\apps\Radix\node_modules\react-native-truecaller-sdk\android\src\main\AndroidManifest.xml
++	android:targetSdkVersion
++		INJECTED from D:\ServiceSmith\apps\Radix\node_modules\react-native-truecaller-sdk\android\src\main\AndroidManifest.xml
++	android:minSdkVersion
++		INJECTED from D:\ServiceSmith\apps\Radix\node_modules\react-native-truecaller-sdk\android\src\main\AndroidManifest.xml
+diff --git a/node_modules/react-native-truecaller-sdk/android/src/main/java/aa/truecaller/TruecallerModule.java b/node_modules/react-native-truecaller-sdk/android/src/main/java/aa/truecaller/TruecallerModule.java
+index bdb09c6..d8b285e 100644
+--- a/node_modules/react-native-truecaller-sdk/android/src/main/java/aa/truecaller/TruecallerModule.java
++++ b/node_modules/react-native-truecaller-sdk/android/src/main/java/aa/truecaller/TruecallerModule.java
+@@ -2,8 +2,8 @@ package aa.truecaller;
+ 
+ import android.app.Activity;
+ import android.content.Intent;
+-import android.support.annotation.NonNull;
+-import android.support.annotation.Nullable;
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
+ import android.util.Log;
+ 
+ import com.facebook.react.bridge.ActivityEventListener;

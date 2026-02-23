@@ -10,6 +10,7 @@ buildscript {
     repositories {
         google()
         mavenCentral()
+        maven { url "https://artifactory.appodeal.com/appodeal-public" }
     }
     dependencies {
         classpath("com.android.tools.build:gradle")
@@ -20,6 +21,14 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url "https://artifactory.appodeal.com/appodeal-public" }
+    }
+}
 
 project.ext.react = [
     enableHermes: true
