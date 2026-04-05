@@ -4,13 +4,14 @@ import SwipeButton from "rn-swipe-button";
 import Icon from "react-native-vector-icons/Feather";
 import api from "../../config/api.config";
 import ComplaintService from "../../services/Complaint.service";
+import { queryClient } from "../../lib/queryClient";
 
 // import React, { useEffect, useState } from "react";
 // import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image } from "react-native";
 // import SwipeButton from "rn-swipe-button";
 
 interface QuoteItem {
-  id: number; // Strapi part ID
+  documentId: string; // Strapi part ID
   name: string;
   category: string;
   price: number;
@@ -60,6 +61,10 @@ const QuoteSummary: React.FC<QuoteSummaryProps> = ({
 
     setList(temp);
     onDelete && onDelete(temp);
+
+    if (temp.length === 0) {
+      onClose();
+    }
   };
 
 
@@ -72,7 +77,7 @@ const QuoteSummary: React.FC<QuoteSummaryProps> = ({
 
       // Create quote with Strapi part IDs
       const quoteResponse = await api.post('/quote', {
-        items: list.map(item => item.id), // Strapi part IDs
+        items: list.map(item => item.documentId), // Strapi part IDs
         total: total,
       });
 
@@ -85,6 +90,9 @@ const QuoteSummary: React.FC<QuoteSummaryProps> = ({
       // Link quote to complaint (this also updates stage to APPROVAL)
       await ComplaintService.addQuoteToComplaint(cleanComplaintId, quoteId);
       console.log('Quote added to complaint, stage updated to APPROVAL');
+
+      // Invalidate home data to update task count
+      queryClient.invalidateQueries({ queryKey: ["radix"] });
 
       // Call parent callback
       onComplete && onComplete(list);
@@ -156,7 +164,11 @@ const QuoteSummary: React.FC<QuoteSummaryProps> = ({
 
           {/* SWIPE */}
           <View style={{ marginTop: 20 }}>
-            {completed ? (
+            {list.length === 0 ? (
+              <TouchableOpacity style={[styles.completeBtn, { backgroundColor: "#ccc" }]} disabled>
+                <Text style={styles.completeText}>No Services Selected</Text>
+              </TouchableOpacity>
+            ) : completed ? (
               <TouchableOpacity style={styles.completeBtn}>
                 <Text style={styles.completeText}>Complete</Text>
               </TouchableOpacity>

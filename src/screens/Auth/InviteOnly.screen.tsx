@@ -1,12 +1,13 @@
 import React from "react";
 import { View, Text, Image, StyleSheet } from "react-native";
+import { getLogoSource } from "../../config/env.config";
 
 export default function InvitesOnlyScreen() {
   return (
     <View style={styles.container}>
       {/* Logo */}
       <Image
-        source={require("../../assets/radix_logo.png")} // change path as needed
+        source={getLogoSource()}
         style={styles.logo}
         resizeMode="contain"
       />

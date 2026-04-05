@@ -82,8 +82,8 @@ android {
         applicationId "group.suyog.radix"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 3
-        versionName "0.0.3" 
+        versionCode 1
+        versionName "0.0.1" 
     }
     signingConfigs {
         debug {
@@ -116,7 +116,6 @@ android {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
-    implementation("com.truecaller.android.sdk:truecaller-sdk:2.6.0")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

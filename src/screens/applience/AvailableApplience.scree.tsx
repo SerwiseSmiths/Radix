@@ -13,6 +13,7 @@ import { ApplienceStackParamList } from "../../navigator/type";
 import api from "../../config/api.config";
 import ComplaintService from "../../services/Complaint.service";
 import Icon from "react-native-vector-icons/Ionicons";
+import DeviceDescriptionSheet from "../../components/DeviceDescriptionSheet.component";
 
 type ApplenceNav = StackScreenProps<
   ApplienceStackParamList,
@@ -27,6 +28,8 @@ const AvailableAppliance: React.FC<ApplenceNav> = ({
   const [devices, setDevices] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
+  const [selectedDeviceProfile, setSelectedDeviceProfile] = useState<any>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const getCustomerDevices = async (userId: string) => {
     const res = await api.get(`/device/user/${userId}`);
@@ -145,8 +148,19 @@ const AvailableAppliance: React.FC<ApplenceNav> = ({
               Location: {item.description?.location}
             </Text>
           </View>
+          
+          <TouchableOpacity 
+            style={styles.infoBtn}
+            onPress={() => {
+              setSelectedDeviceProfile(item);
+              setSheetOpen(true);
+            }}
+          >
+            <Icon name="information-circle-outline" size={24} color="#555" />
+          </TouchableOpacity>
+
           {isSelected && (
-            <Icon name="checkmark-circle" size={28} color="#007AFF" />
+            <Icon name="checkmark-circle" size={28} color="#007AFF" style={{marginLeft: 10}} />
           )}
         </View>
       </TouchableOpacity>
@@ -192,6 +206,16 @@ const AvailableAppliance: React.FC<ApplenceNav> = ({
           <Text style={styles.continueText}>Continue</Text>
         )}
       </TouchableOpacity>
+
+      {sheetOpen && selectedDeviceProfile && (
+        <DeviceDescriptionSheet
+          device={selectedDeviceProfile}
+          onClose={() => {
+            setSheetOpen(false);
+            setSelectedDeviceProfile(null);
+          }}
+        />
+      )}
     </View>
   );
 };
@@ -233,6 +257,9 @@ const styles = StyleSheet.create({
   deviceName: {
     fontSize: 16,
     fontWeight: "600",
+  },
+  infoBtn: {
+    padding: 5,
   },
   deviceMeta: {
     fontSize: 13,

@@ -119,6 +119,8 @@ const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
         flow: "login",
       });
 
+      console.log(res.status);
+
       if (res.status === 200) {
         const { tokens, user } = res.data.data;
         if (tokens?.accessToken && tokens?.refreshToken) {
@@ -126,6 +128,8 @@ const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
             { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken },
             user
           );
+
+          console.log("[OTP Screen : 132] user: ", user);
 
           if (user?.profileImage) {
             navigation.reset({ index: 0, routes: [{ name: "Main" }] });
@@ -138,12 +142,15 @@ const OtpScreen: React.FC<Props> = ({ route, navigation }) => {
 
       setErrorMsg("Verification failed. Please try again");
     } catch (e: any) {
+      console.log(e?.response);
       console.error("OTP verification error:", e?.response?.data || e?.message);
 
       if (e?.response?.status === 400) {
         setErrorMsg(e?.response?.data?.message ?? "Invalid or expired OTP");
-      } else if (e?.response?.status === 404) {
-        // User not found, treat as new user flow
+      } else if (
+        e?.response?.status === 403
+      ) {
+        // User not found or creation not allowed, treat as new user flow (Invite Only)
         navigation.navigate("RefCode");
       } else {
         setErrorMsg("Verification failed. Please try again");

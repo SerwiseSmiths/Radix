@@ -100,8 +100,8 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
               {complaintId && (
                 <Text style={styles.complaintId}>#{complaintId.slice(-6)}</Text>
               )}
-              <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-                <Icon name="close" size={24} color="#000" />
+               <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+                <Text style={styles.closeText}>X</Text>
               </TouchableOpacity>
             </View>
             <View style={styles.emptyContainer}>
@@ -122,8 +122,8 @@ const MediaViewerModal: React.FC<MediaViewerModalProps> = ({
             {complaintId && (
               <Text style={styles.complaintId}>#{complaintId.slice(-6)}</Text>
             )}
-            <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-              <Icon name="close" size={24} color="#000" />
+             <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+              <Text style={styles.closeText}>X</Text>
             </TouchableOpacity>
           </View>
 
@@ -176,6 +176,11 @@ const styles = StyleSheet.create({
   },
   closeButton: {
     padding: 5,
+  },
+  closeText: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#fff',
   },
   listContainer: {
     paddingHorizontal: (width - CARD_WIDTH) / 2,

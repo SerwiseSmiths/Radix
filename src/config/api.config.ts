@@ -1,10 +1,6 @@
-// utils/api.ts
 import axios from "axios";
 import { AuthStorage } from "../utils/AuthStorage.util";
-
-// 🔧 Change this to your API URL
-// const BASE_URL = "http://10.29.15.6:3000/api/v2";
-const BASE_URL = "https://smiths-e55s.onrender.com/api/v2";
+import { BASE_URL } from "./env.config";
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -37,6 +33,9 @@ api.interceptors.request.use(async (config: any) => {
     config.headers.Authorization = `Bearer ${token}`;
   }
   config.headers["x-app-context"] = "RADIX"; //SERWISE
+
+  console.log(`[API Req] ${config.method?.toUpperCase()} ${config.url}`, config.data ? JSON.stringify(config.data, null, 2) : '');
+
   return config;
 });
 
@@ -45,9 +44,13 @@ api.interceptors.request.use(async (config: any) => {
 // ===============================
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    console.log(`[API Res] ${response.config.method?.toUpperCase()} ${response.config.url} ${response.status}`, response.data ? JSON.stringify(response.data, null, 2) : '');
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
+    console.log(`[API Err] ${error.config?.method?.toUpperCase()} ${error.config?.url} ${error.response?.status || 'Network Error'}`, error.response?.data ? JSON.stringify(error.response.data, null, 2) : error.message);
 
     // If 401 & not refresh already triggered
     if (error.response?.status === 401 && !originalRequest._retry) {
@@ -55,7 +58,7 @@ api.interceptors.response.use(
 
       const refreshToken = await AuthStorage.getRefreshToken();
       if (!refreshToken) {
-        await AuthStorage.clearTokens();
+        // await AuthStorage.clearTokens();
         return Promise.reject(error);
       }
 
@@ -90,9 +93,11 @@ api.interceptors.response.use(
 
         processQueue(null, newAccess);
         return api(originalRequest);
-      } catch (err) {
+      } catch (err: any) {
         processQueue(err, null);
-        await AuthStorage.clearTokens();
+        if (err.response?.status === 401) {
+          // await AuthStorage.clearTokens();
+        }
         return Promise.reject(err);
       } finally {
         isRefreshing = false;

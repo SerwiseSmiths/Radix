@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from "react-native";
 import MapView, { Marker } from "react-native-maps";
 import api from "../../config/api.config";
+import { cachedApiGet } from "../../lib/apiCache";
 import { StackScreenProps } from "@react-navigation/stack";
 import { AddressStackParamList } from "../../navigator/type";
 import BtnBlue from "../../components/BtnBlue.component";
@@ -22,8 +23,8 @@ const EditAddressScreen: React.FC<EditAddressScreenScreenProps> = ({navigation, 
   });
 
   const fetchAddress = async () => {
-    const res = await api.get(`/address/${id}`);
-    const data = res.data.data;
+    const res = await cachedApiGet<any>(`/address/${id}`);
+    const data = res.data;
 
     setType(data.type);
     setCoords({

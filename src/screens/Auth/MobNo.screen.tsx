@@ -8,19 +8,17 @@ import {
   KeyboardAvoidingView,
   Platform,
   Keyboard,
-  NativeModules,
 } from "react-native";
 import BtnBlack from "../../components/BtnBlack.component";
 import { StackScreenProps } from "@react-navigation/stack";
 import { AuthStackParamList } from "../../navigator/type";
 import { useFocusEffect } from "@react-navigation/native";
 import api from "../../config/api.config";
-import { useAuth } from "../../context/Auth.context";
+import { getLogoSource } from "../../config/env.config";
 
 type MobileNoScreenProps = StackScreenProps<AuthStackParamList, "MobNo">;
 
 const MobileNoScreen: React.FC<MobileNoScreenProps> = ({ navigation }) => {
-  const { login } = useAuth();
   const [phone, setPhone] = useState("");
   const inputRef = useRef<TextInput>(null);
   const [isKeyboardVisible, setKeyboardVisible] = useState(false);
@@ -78,60 +76,6 @@ const MobileNoScreen: React.FC<MobileNoScreenProps> = ({ navigation }) => {
     }
   };
 
-  const handleTruecallerLogin = async () => {
-    const { TruecallerAuthModule } = NativeModules as any;
-
-    if (!TruecallerAuthModule) {
-      setErrorMsg("Truecaller not available. Please use OTP instead.");
-      return;
-    }
-
-    try {
-      setErrorMsg("");
-      const result = await TruecallerAuthModule.authenticate();
-
-      if (!result || result.error) {
-        setErrorMsg("Truecaller login cancelled or failed. Please use OTP instead.");
-        return;
-      }
-
-      const { payload, signature, requestNonce } = result;
-
-      if (!payload || !signature || !requestNonce) {
-        setErrorMsg("Invalid Truecaller response. Please use OTP instead.");
-        return;
-      }
-
-      const res = await api.post("/auth/truecaller/verify", {
-        payload,
-        signature,
-        requestNonce,
-        userType: "provider",
-      });
-
-      if (res.status === 200) {
-        const { tokens, user } = res.data.data;
-        if (tokens?.accessToken && tokens?.refreshToken) {
-          await login(
-            { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken },
-            user
-          );
-
-          navigation.reset({
-            index: 0,
-            routes: [{ name: "Main" as never }],
-          });
-          return;
-        }
-      }
-
-      setErrorMsg("Truecaller login failed. Please use OTP instead.");
-    } catch (e) {
-      console.error("Truecaller login failed:", e);
-      setErrorMsg("Truecaller login failed. Please use OTP instead.");
-    }
-  };
-
   const handleChange = (text: string) => {
     const cleaned = text.replace(/[^0-9]/g, "");
     if (cleaned.length <= 10) {
@@ -151,7 +95,7 @@ const MobileNoScreen: React.FC<MobileNoScreenProps> = ({ navigation }) => {
         ]}
       >
         <Image
-          source={require("../../assets/radix_logo.png")}
+          source={getLogoSource()}
           style={styles.logo}
         />
       </View>
@@ -182,13 +126,7 @@ const MobileNoScreen: React.FC<MobileNoScreenProps> = ({ navigation }) => {
         />
       </View>
 
-      <View style={styles.btnWrap}>
-        <BtnBlack
-          text="Continue with Truecaller"
-          onPress={handleTruecallerLogin}
-          disabled={sending}
-        />
-      </View>
+      
     </KeyboardAvoidingView>
   );
 };

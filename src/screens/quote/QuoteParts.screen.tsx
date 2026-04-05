@@ -12,8 +12,10 @@ import { useNavigation, CommonActions } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList } from "../../navigator/type";
 import CMSService from "../../services/CMS.service";
+import ComplaintService from "../../services/Complaint.service";
+import api from "../../config/api.config";
 
-type ItemType = { id: number; name: string; qty: number, price: number };
+type ItemType = { documentId: string; name: string; qty: number, price: number };
 type CategoryType = { title: string; items: ItemType[] };
 
 export default function QuotePartsScreen({ navigation, route }: any) {
@@ -27,6 +29,7 @@ export default function QuotePartsScreen({ navigation, route }: any) {
     Repair: [],
     Service: [],
   });
+  const [coveredPartIds, setCoveredPartIds] = useState<Set<string>>(new Set());
 
   const complaintId = route.params?.complaintId;
   console.log("QuoteParts Screen Complaint ID:", complaintId);
@@ -43,18 +46,58 @@ export default function QuotePartsScreen({ navigation, route }: any) {
     try {
       setLoading(true);
 
-      // Fetch all three types in parallel
+      // 1. Fetch parts
       const [partsData, repairData, serviceData] = await Promise.all([
         CMSService.getPartsGroupedByType('Parts'),
         CMSService.getPartsGroupedByType('Repair'),
         CMSService.getPartsGroupedByType('Service'),
       ]);
 
-      // Transform to CategoryType format
+      const localCoveredIds = new Set<string>();
+
+      // 2. Fetch complaint -> subscription info
+      if (complaintId) {
+        try {
+          const res = await ComplaintService.getComplaintById(complaintId);
+          const complaint = res?.data?.complaint;
+          if (complaint && complaint.subscriptionId) {
+            // Fetch subscription from backend to get the plan snapshot
+            const subId = typeof complaint.subscriptionId === 'object' ? complaint.subscriptionId._id : complaint.subscriptionId;
+            const subRes = await api.get(`/subscription/${subId}`);
+            const planSnapshot = subRes.data?.data?.plan_snapshot;
+            
+            if (planSnapshot && planSnapshot.serviceMapping) {
+              // Get mapping for the CURRENT service visit
+              const currentMapping = planSnapshot.serviceMapping.find((m: any) => m.usageIndex === complaint.serviceIndex);
+              
+              if (currentMapping && currentMapping.parts) {
+                currentMapping.parts.forEach((p: any) => {
+                  // The part ID could be documentId or id depending on population
+                  const partId = p.documentId || p.id;
+                  if (partId) localCoveredIds.add(partId.toString());
+                });
+              }
+            }
+          }
+        } catch (err) {
+          console.error("Failed to load subscription coverage:", err);
+        }
+      }
+      setCoveredPartIds(localCoveredIds);
+
+      // Transform to CategoryType format and apply subscription zero-pricing
       const transformToCategories = (data: Record<string, any[]>): CategoryType[] => {
         return Object.entries(data).map(([category, items]) => ({
           title: category,
-          items: items.map(item => ({ ...item, qty: 0 })) // Initialize qty to 0
+          items: items.map(item => {
+            const isCovered = localCoveredIds.has(item.documentId);
+            return {
+              ...item,
+              price: isCovered ? 0 : item.price,
+              qty: isCovered ? 1 : 0, // Auto-select covered items with qty=1
+              isCovered,
+            };
+          })
         }));
       };
 
@@ -84,7 +127,7 @@ export default function QuotePartsScreen({ navigation, route }: any) {
         cat.items.forEach((item) => {
           if (item.qty > 0) {
             list.push({
-              id: item.id, // Strapi part ID
+              documentId: item.documentId, // Strapi part ID
               name: item.name,
               qty: item.qty,
               price: item.price,
@@ -103,35 +146,17 @@ export default function QuotePartsScreen({ navigation, route }: any) {
   const updateQty = (tab: string, catIndex: number, itemIndex: number, change: number) => {
     setCategories((prev) => {
       const updated = { ...prev };
-      let qty = updated[tab][catIndex].items[itemIndex].qty + change;
-
+      const item = updated[tab][catIndex].items[itemIndex];
+      // Disallow changing qty for subscription-covered items
+      if ((item as any).isCovered) return prev;
+      let qty = item.qty + change;
       if (qty < 0) qty = 0;
       updated[tab][catIndex].items[itemIndex].qty = qty;
-
       return updated;
     });
   };
 
-  // const handleConfirm = () => {
-  //   const selectedItems: any[] = [];
 
-  //   Object.keys(categories).forEach((tab) => {
-  //     categories[tab].forEach((cat) => {
-  //       cat.items.forEach((item) => {
-  //         if (item.qty > 0) {
-  //           selectedItems.push({
-  //             name: item.name,
-  //             qty: item.qty,
-  //             category: cat.title,
-  //             price: item.price,
-  //           });
-  //         }
-  //       });
-  //     });
-  //   });
-
-  //   navigation.navigate("QuoteSummary", { items: selectedItems });
-  // };
 
   return (
     <View style={styles.container}>
@@ -187,29 +212,43 @@ export default function QuotePartsScreen({ navigation, route }: any) {
                 {/* Items */}
                 {openCategory === cat.title && (
                   <View style={{ marginTop: 10 }}>
-                    {cat.items.map((item, itemIndex) => (
-                      <View key={item.name} style={styles.itemRow}>
-                        <Text style={styles.itemName}>{item.name}</Text>
+                    {cat.items.map((item, itemIndex) => {
+                      const isCovered = (item as any).isCovered;
+                      return (
+                        <View key={item.name} style={[styles.itemRow, isCovered && styles.itemRowCovered]}>
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.itemName}>{item.name}</Text>
+                            {isCovered && (
+                              <View style={styles.subscriptionBadge}>
+                                <Text style={styles.subscriptionBadgeText}>✓ Subscription · Free</Text>
+                              </View>
+                            )}
+                          </View>
 
-                        <View style={styles.counterBox}>
-                          <TouchableOpacity
-                            style={styles.counterBtn}
-                            onPress={() => updateQty(activeTab, catIndex, itemIndex, -1)}
-                          >
-                            <Text style={styles.counterText}>-</Text>
-                          </TouchableOpacity>
+                          {isCovered ? (
+                            <Text style={styles.coveredPriceText}>₹0</Text>
+                          ) : (
+                            <View style={styles.counterBox}>
+                              <TouchableOpacity
+                                style={styles.counterBtn}
+                                onPress={() => updateQty(activeTab, catIndex, itemIndex, -1)}
+                              >
+                                <Text style={styles.counterText}>-</Text>
+                              </TouchableOpacity>
 
-                          <Text style={styles.qtyText}>{item.qty}</Text>
+                              <Text style={styles.qtyText}>{item.qty}</Text>
 
-                          <TouchableOpacity
-                            style={styles.counterBtn}
-                            onPress={() => updateQty(activeTab, catIndex, itemIndex, 1)}
-                          >
-                            <Text style={styles.counterText}>+</Text>
-                          </TouchableOpacity>
+                              <TouchableOpacity
+                                style={styles.counterBtn}
+                                onPress={() => updateQty(activeTab, catIndex, itemIndex, 1)}
+                              >
+                                <Text style={styles.counterText}>+</Text>
+                              </TouchableOpacity>
+                            </View>
+                          )}
                         </View>
-                      </View>
-                    ))}
+                      );
+                    })}
                   </View>
                 )}
               </View>
@@ -309,9 +348,34 @@ const styles = StyleSheet.create({
   itemRow: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: 10,
     borderBottomWidth: 1,
     borderColor: "#eee",
+  },
+  itemRowCovered: {
+    backgroundColor: "#F0FDF4",
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    marginVertical: 2,
+  },
+  subscriptionBadge: {
+    marginTop: 3,
+    backgroundColor: "#DCFCE7",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 20,
+    alignSelf: "flex-start",
+  },
+  subscriptionBadgeText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#16A34A",
+  },
+  coveredPriceText: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#16A34A",
   },
 
   itemName: {

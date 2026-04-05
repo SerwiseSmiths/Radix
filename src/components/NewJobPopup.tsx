@@ -31,7 +31,9 @@ const NewJobPopup: React.FC<Props> = ({ complaint, onAccept, onReject }) => {
     useEffect(() => {
         // Start ringtone bypassing silent mode
         try {
-            InCallManager.startRingtone('_BUNDLE_');
+            // Provide default values to satisfy TypeScript definitions 
+            // (vibrate_pattern: [0, 500, 1000], ios_category: 'ios_category', seconds: -1 for loop)
+            InCallManager.startRingtone('_BUNDLE_', [0, 500, 1000], 'ios_category', -1);
         } catch (e) {
             console.warn('InCallManager startRingtone error:', e);
         }
@@ -102,9 +104,9 @@ const NewJobPopup: React.FC<Props> = ({ complaint, onAccept, onReject }) => {
                         <Text style={styles.acceptText}>Accept</Text>
                     </TouchableOpacity>
 
-                    <TouchableOpacity style={styles.rejectBtn} onPress={handleReject}>
-                        <Text style={styles.rejectText}>✕</Text>
-                    </TouchableOpacity>
+                    {/* <TouchableOpacity style={styles.rejectBtn} onPress={handleReject}>
+                        <Text style={styles.rejectText}>X</Text>
+                    </TouchableOpacity> */}
                 </View>
             </View>
         </View>

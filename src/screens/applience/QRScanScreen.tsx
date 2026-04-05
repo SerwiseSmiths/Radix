@@ -72,13 +72,13 @@ const QRScanScreen: React.FC<QRScanNav> = ({ navigation, route }) => {
 
   const handleQRCodeRead = async (event: any) => {
     if (scanned || loading) return;
-    
+
     // Handle different event structures from camera-kit
-    const token = event.nativeEvent?.codeStringValue || 
-                  event.nativeEvent?.code || 
-                  event.codeStringValue || 
-                  event.code;
-    
+    const token = event.nativeEvent?.codeStringValue ||
+      event.nativeEvent?.code ||
+      event.codeStringValue ||
+      event.code;
+
     if (token) {
       setScanned(true);
       await validateToken(token);
@@ -94,7 +94,7 @@ const QRScanScreen: React.FC<QRScanNav> = ({ navigation, route }) => {
     try {
       setLoading(true);
       await ComplaintService.validateEntryQr(complaintId, token);
-      
+
       // Show success modal with timestamp
       const now = new Date();
       const timeString = now.toLocaleTimeString("en-US", {
@@ -134,7 +134,7 @@ const QRScanScreen: React.FC<QRScanNav> = ({ navigation, route }) => {
     try {
       const response = await api.post(`/complaint/${complaintId}/qr/generate`);
       const data = response.data?.data;
-      
+
       if (data?.token) {
         // Refresh complaint data to get the new token
         await fetchComplaintData();
@@ -154,7 +154,7 @@ const QRScanScreen: React.FC<QRScanNav> = ({ navigation, route }) => {
   const handleDevBypass = async () => {
     try {
       setLoading(true);
-      
+
       // If no token exists, generate one first for testing
       if (!complaintData?.entryQrToken) {
         try {
@@ -244,7 +244,7 @@ const QRScanScreen: React.FC<QRScanNav> = ({ navigation, route }) => {
               focusMode="on"
             />
           )}
-          
+
           {/* Scanning Frame Overlay */}
           <View style={styles.frameOverlay} pointerEvents="none">
             {/* Top left corner */}
@@ -301,7 +301,7 @@ const QRScanScreen: React.FC<QRScanNav> = ({ navigation, route }) => {
       )}
 
       {/* Action Buttons */}
-      <View style={styles.buttonContainer}>
+      {/* <View style={styles.buttonContainer}>
         {!showManualInput && (
           <>
             <TouchableOpacity
@@ -311,7 +311,6 @@ const QRScanScreen: React.FC<QRScanNav> = ({ navigation, route }) => {
               <Text style={styles.manualButtonText}>Enter Token Manually</Text>
             </TouchableOpacity>
 
-            {/* DEV Bypass Button */}
             <TouchableOpacity
               style={styles.devButton}
               onPress={handleDevBypass}
@@ -320,7 +319,7 @@ const QRScanScreen: React.FC<QRScanNav> = ({ navigation, route }) => {
             </TouchableOpacity>
           </>
         )}
-      </View>
+      </View> */}
 
       {loading && (
         <View style={styles.loadingOverlay}>
@@ -340,11 +339,9 @@ const QRScanScreen: React.FC<QRScanNav> = ({ navigation, route }) => {
           <View style={styles.successCard}>
             {/* Green Checkmark Circle */}
             <View style={styles.checkmarkContainer}>
-              <View style={styles.checkmarkCircle}>
-                <Icon name="checkmark" size={60} color="#22C55E" />
-              </View>
+              <Icon name="checkmark" size={40} color="#fff" />
             </View>
-            
+
             {/* Success Message */}
             <Text style={styles.successTitle}>Entrance Approved.</Text>
             <Text style={styles.successTime}>
@@ -418,7 +415,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     justifyContent: "center",
     alignItems: "center",
-    display: "none",  
+    display: "none",
   },
   corner: {
     position: "absolute",
@@ -564,28 +561,34 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0, 0, 0, 0.5)",
     justifyContent: "center",
     alignItems: "center",
-    padding: 20,
+    padding: 40,
   },
   successCard: {
     backgroundColor: "#fff",
     borderRadius: 20,
-    padding: 32,
+    padding: 30,
     alignItems: "center",
     width: "100%",
-    maxWidth: 350,
+    maxWidth: 320,
+    elevation: 5,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
   },
   checkmarkContainer: {
-    marginBottom: 24,
-  },
-  checkmarkCircle: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
     backgroundColor: "#22C55E",
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 4,
-    borderColor: "#22C55E",
+    marginBottom: 20,
+  },
+  checkmarkCircle: {
+    // Overriding previous style
+    justifyContent: "center",
+    alignItems: "center",
   },
   successTitle: {
     fontSize: 22,

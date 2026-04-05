@@ -1,147 +1,130 @@
 import { io, Socket } from 'socket.io-client';
+import { SOCKET_URL } from '../config/env.config';
+
+type EventCallback = (data: any) => void;
+
+const SOCKET_EVENTS = [
+    'complaint:created',
+    'complaint:provider_assigned',
+    'complaint:assigned',
+    'complaint:quote_added',
+    'complaint:stage_changed',
+    'complaint:payment_done',
+    'complaint:updated',
+    'complaint:completed',
+    'complaint:rejected',
+] as const;
 
 class SocketService {
     private _socket: Socket | null = null;
     private userId: string | null = null;
-    private onComplaintCreated: ((data: any) => void) | null = null;
-    private onComplaintStageChanged: ((data: any) => void) | null = null;
-    private onComplaintUpdated: ((data: any) => void) | null = null;
-    private onQuoteAdded: ((data: any) => void) | null = null;
-    private onPaymentDone: ((data: any) => void) | null = null;
-    private onComplaintCompleted: ((data: any) => void) | null = null;
-    private onComplaintRejected: ((data: any) => void) | null = null;
-    private onProviderAssigned: ((data: any) => void) | null = null;
-    private onComplaintAssigned: ((data: any) => void) | null = null;
 
-    get socket() {
-        return this._socket;
+    // Multiple listeners per event
+    private _listeners: Map<string, Set<EventCallback>> = new Map();
+
+    // Events queued before any listener was registered
+    private _queue: Map<string, any[]> = new Map();
+
+    private _enqueue(event: string, data: any) {
+        if (!this._queue.has(event)) this._queue.set(event, []);
+        this._queue.get(event)!.push(data);
     }
 
-    isConnected(): boolean {
-        return !!this._socket?.connected;
+    private _dispatch(event: string, data: any) {
+        const cbs = this._listeners.get(event);
+        if (cbs && cbs.size > 0) {
+            cbs.forEach(cb => cb(data));
+        } else {
+            this._enqueue(event, data);
+        }
+    }
+
+    get socket() { return this._socket; }
+
+    isConnected(): boolean { return !!this._socket?.connected; }
+
+    /**
+     * Subscribe to a socket event. Returns an unsubscribe function.
+     * Multiple components can subscribe to the same event independently.
+     */
+    on(event: string, callback: EventCallback): () => void {
+        if (!this._listeners.has(event)) this._listeners.set(event, new Set());
+        this._listeners.get(event)!.add(callback);
+
+        // Flush any events that arrived before this listener registered
+        const pending = this._queue.get(event) ?? [];
+        this._queue.delete(event);
+        pending.forEach(d => callback(d));
+
+        return () => {
+            this._listeners.get(event)?.delete(callback);
+        };
     }
 
     init(userId: string) {
+        // Already connected for the same user — just re-auth
+        if (this._socket?.connected && this.userId === userId) {
+            this._socket.emit('auth', userId);
+            return;
+        }
+
+        // Tear down any previous socket
+        if (this._socket) {
+            this._socket.removeAllListeners();
+            this._socket.disconnect();
+            this._socket = null;
+        }
+
         this.userId = userId;
-        // Use the same base URL as api.config (without /api/v2)
-        this._socket = io('https://smiths-e55s.onrender.com/');
-        // this._socket = io('http://10.29.15.6:3000/');
-        
+
+        this._socket = io(SOCKET_URL, {
+            transports: ['websocket'],   // React Native cannot use polling
+            reconnection: true,
+            reconnectionAttempts: Infinity,
+            reconnectionDelay: 1000,
+            reconnectionDelayMax: 10000,
+            timeout: 20000,
+        });
+
         this._socket.on('connect', () => {
-            console.log('🟢 Connected to socket server');
-            this._socket?.emit('auth', userId);
+            console.log('🟢 Socket connected — authing userId:', this.userId);
+            this._socket?.emit('auth', this.userId);
         });
 
-        this._socket.on('disconnect', () => {
-            console.log('🔴 Disconnected from socket server');
+        this._socket.on('disconnect', (reason) => {
+            console.log('🔴 Socket disconnected:', reason);
+            if (reason === 'io server disconnect') {
+                this._socket?.connect();
+            }
         });
 
-        // Complaint events
-        this._socket.on('complaint:created', (data: any) => {
-            console.log('📋 Complaint created:', data);
-            this.onComplaintCreated?.(data);
-        });
-
-        this._socket.on('complaint:provider_assigned', (data: any) => {
-            console.log('👨‍🔧 Provider assigned:', data);
-            this.onProviderAssigned?.(data);
-        });
-
-        this._socket.on('complaint:assigned', (data: any) => {
-            console.log('📋 Complaint assigned (accept/reject):', data);
-            this.onComplaintAssigned?.(data);
-        });
-
-        this._socket.on('complaint:quote_added', (data: any) => {
-            console.log('💰 Quote added to complaint:', data);
-            this.onQuoteAdded?.(data);
-        });
-
-        this._socket.on('complaint:stage_changed', (data: any) => {
-            console.log('🔄 Complaint stage changed:', data);
-            this.onComplaintStageChanged?.(data);
-        });
-
-        this._socket.on('complaint:payment_done', (data: any) => {
-            console.log('💳 Payment done:', data);
-            this.onPaymentDone?.(data);
-        });
-
-        this._socket.on('complaint:updated', (data: any) => {
-            console.log('✏️ Complaint updated:', data);
-            this.onComplaintUpdated?.(data);
-        });
-
-        this._socket.on('complaint:completed', (data: any) => {
-            console.log('✅ Complaint completed:', data);
-            this.onComplaintCompleted?.(data);
-        });
-
-        this._socket.on('complaint:rejected', (data: any) => {
-            console.log('❌ Complaint rejected:', data);
-            this.onComplaintRejected?.(data);
+        SOCKET_EVENTS.forEach(event => {
+            this._socket!.on(event, (data: any) => {
+                console.log(`📡 [${event}]:`, data);
+                this._dispatch(event, data);
+            });
         });
     }
 
-    // Event listener setters
-    setOnComplaintCreated(callback: (data: any) => void) {
-        this.onComplaintCreated = callback;
-    }
-
-    setOnComplaintStageChanged(callback: (data: any) => void) {
-        this.onComplaintStageChanged = callback;
-    }
-
-    setOnComplaintUpdated(callback: (data: any) => void) {
-        this.onComplaintUpdated = callback;
-    }
-
-    setOnQuoteAdded(callback: (data: any) => void) {
-        this.onQuoteAdded = callback;
-    }
-
-    setOnPaymentDone(callback: (data: any) => void) {
-        this.onPaymentDone = callback;
-    }
-
-    setOnComplaintCompleted(callback: (data: any) => void) {
-        this.onComplaintCompleted = callback;
-    }
-
-    setOnComplaintRejected(callback: (data: any) => void) {
-        this.onComplaintRejected = callback;
-    }
-
-    setOnProviderAssigned(callback: (data: any) => void) {
-        this.onProviderAssigned = callback;
-    }
-
-    setOnComplaintAssigned(callback: (data: any) => void) {
-        this.onComplaintAssigned = callback;
-    }
-
-    /**
-     * Simulate receiving a complaint:created event locally (for testing).
-     * This invokes the registered callback directly without going to the server.
-     */
-    simulateComplaintCreated(data: any) {
-        this.onComplaintCreated?.(data);
+    reconnectIfNeeded() {
+        if (!this.userId) return;
+        if (this._socket?.connected) {
+            this._socket.emit('auth', this.userId);
+        } else {
+            this._socket?.connect();
+        }
     }
 
     disconnect() {
+        this.userId = null;
         this._socket?.disconnect();
         this._socket = null;
+        this._queue.clear();
     }
 
-    /**
-     * Reconnect after app foreground or network restore.
-     * Disconnects existing socket (if any) then inits a fresh connection.
-     */
-    reconnect(userId: string) {
-        this.userId = userId;
-        if (!this.userId) return;
-        this.disconnect();
-        this.init(this.userId);
+    /** Simulate a complaint:created event locally (dev/testing). */
+    simulateComplaintCreated(data: any) {
+        this._dispatch('complaint:created', data);
     }
 }
 

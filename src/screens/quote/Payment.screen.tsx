@@ -14,6 +14,7 @@ import { RootStackParamList } from "../../navigator/type";
 import api from "../../config/api.config";
 import QRCode from "react-native-qrcode-svg";
 import { Svg } from "react-native-svg";
+import { queryClient } from "../../lib/queryClient";
 
 type RootNav = StackNavigationProp<RootStackParamList>;
 
@@ -65,23 +66,25 @@ const PaymentScreen = () => {
 
   const handleCashCollect = async () => {
     Alert.alert(
-      "Collect Cash Payment",
-      `Are you sure you want to collect ₹${paymentData?.amount.toFixed(2)} as cash? This amount will be deducted from your wallet.`,
+      "Cash Payment",
+      `Are you sure you have received ₹${paymentData?.amount.toFixed(2)} in cash? Note: This amount will be deducted from your wallet.`,
       [
         {
           text: "Cancel",
           style: "cancel",
         },
         {
-          text: "Collect",
+          text: "Paid",
           style: "destructive",
           onPress: async () => {
             try {
               const response = await api.post(`/payment/cash-collect/${complaintId}`);
-              Alert.alert("Success", "Cash payment collected successfully", [
+              Alert.alert("Success", "Cash payment recorded successfully", [
                 {
                   text: "OK",
                   onPress: () => {
+                    // Invalidate home data to update earnings and task count
+                    queryClient.invalidateQueries({ queryKey: ["radix"] });
                     navigation.goBack();
                   },
                 },
@@ -90,13 +93,37 @@ const PaymentScreen = () => {
               console.error("Failed to collect cash:", err);
               Alert.alert(
                 "Error",
-                err?.response?.data?.message || "Failed to collect cash payment"
+                err?.response?.data?.message || "Failed to record cash payment"
               );
             }
           },
         },
       ]
     );
+  };
+
+  const handleZeroPaymentBypass = async () => {
+    try {
+      setLoading(true);
+      const response = await api.post(`/payment/bypass/${complaintId}`);
+      Alert.alert("Success", "Service completed successfully", [
+        {
+          text: "OK",
+          onPress: () => {
+            // Invalidate home data to update earnings and task count
+            queryClient.invalidateQueries({ queryKey: ["radix"] });
+            navigation.goBack();
+          },
+        },
+      ]);
+    } catch (err: any) {
+      console.error("Failed to bypass payment:", err);
+      Alert.alert(
+        "Error",
+        err?.response?.data?.message || "Failed to complete service"
+      );
+      setLoading(false);
+    }
   };
 
   if (loading) {
@@ -116,9 +143,15 @@ const PaymentScreen = () => {
         </View>
         <View style={styles.errorContainer}>
           <Text style={styles.errorText}>{error || "No payment required"}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={fetchPaymentQRCode}>
-            <Text style={styles.retryButtonText}>Retry</Text>
-          </TouchableOpacity>
+          {error === "No payment required" ? (
+            <TouchableOpacity style={[styles.retryButton, { backgroundColor: "#22C55E" }]} onPress={handleZeroPaymentBypass}>
+              <Text style={styles.retryButtonText}>Complete Service</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity style={styles.retryButton} onPress={fetchPaymentQRCode}>
+              <Text style={styles.retryButtonText}>Retry</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
     );
@@ -150,9 +183,9 @@ const PaymentScreen = () => {
         <Text style={styles.amountValue}>₹{paymentData.amount.toFixed(2)}</Text>
       </View>
 
-      {/* Cash Collect Button */}
+      {/* Paid Button */}
       <TouchableOpacity style={styles.cashCollectButton} onPress={handleCashCollect}>
-        <Text style={styles.cashCollectText}>Cash Collect</Text>
+        <Text style={styles.cashCollectText}>Paid</Text>
       </TouchableOpacity>
     </View>
   );

@@ -1,60 +1,57 @@
 import React, { useEffect, useRef } from "react";
-import { AppState, AppStateStatus } from "react-native";
+import { AppState, AppStateStatus, View } from "react-native";
 import { AuthProvider, useAuth } from "./src/context/Auth.context";
 import RootNavigator from "./src/navigator/Root.navigator";
 import { firebase } from "@react-native-firebase/auth";
 import ApplianceProvider from "./src/context/Applience.context";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import SocketService from "./src/services/Socket.service";
+import { DevTag } from "./src/components/DevTag.component";
+import messaging from '@react-native-firebase/messaging';
+
+// Handle background / quit FCM messages
+messaging().setBackgroundMessageHandler(async remoteMessage => {
+  console.log('[FCM Background] Message:', remoteMessage);
+});
 
 function AppContent() {
   const { user } = useAuth();
   const appStateRef = useRef<AppStateStatus>(AppState.currentState);
 
-  // Connect socket when user is set (login or app reopen with stored session).
-  // No disconnect in cleanup — avoids killing the socket when user just became available (cold start).
+  // Connect socket on login. Never disconnect on cleanup — socket.io
+  // auto-reconnect handles transient drops (background, network switch).
   useEffect(() => {
-    if (user?._id) {
-      console.log("🔌 Initializing socket for user:", user._id);
-      SocketService.init(user._id);
-
-      // Fallback: if still not connected after a delay (e.g. slow network), reconnect once
-      const fallback = setTimeout(() => {
-        if (user?._id && !SocketService.isConnected()) {
-          console.log("🔌 Socket not connected after delay — reconnecting");
-          SocketService.reconnect(user._id);
-        }
-      }, 2000);
-      return () => clearTimeout(fallback);
+    const userId = user?._id || user?.id;
+    if (userId) {
+      console.log("🔌 Initializing socket for user:", userId);
+      SocketService.init(userId);
     } else {
       SocketService.disconnect();
-      return () => {};
     }
-  }, [user]);
+  }, [user?._id, user?.id]);
 
-  // Reconnect when app comes back to foreground (background/inactive → active)
+  // On foreground resume just re-auth; no need to tear down and rebuild the socket.
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (nextState: AppStateStatus) => {
       const wasBackground = appStateRef.current === "background" || appStateRef.current === "inactive";
       appStateRef.current = nextState;
 
-      if (nextState === "active" && user?._id) {
-        if (wasBackground) {
-          console.log("🔌 App foregrounded — reconnecting socket");
-          SocketService.reconnect(user._id);
-        } else if (!SocketService.isConnected()) {
-          console.log("🔌 App active but socket disconnected — reconnecting");
-          SocketService.reconnect(user._id);
-        }
+      const userId = user?._id || user?.id;
+      if (nextState === "active" && wasBackground && userId) {
+        console.log("📲 App foregrounded — ensuring socket connection...");
+        SocketService.reconnectIfNeeded();
       }
     });
 
     return () => subscription.remove();
-  }, [user?._id]);
+  }, [user?._id, user?.id]);
 
   return (
     <ApplianceProvider>
-      <RootNavigator />
+      <View style={{ flex: 1 }}>
+        <RootNavigator />
+        <DevTag />
+      </View>
     </ApplianceProvider>
   );
 }
@@ -74,9 +71,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
-        <AuthProvider>
-          <AppContent />
-        </AuthProvider>
+          <AuthProvider>
+            <AppContent />
+          </AuthProvider>
       </SafeAreaView>
     </SafeAreaProvider>
   );

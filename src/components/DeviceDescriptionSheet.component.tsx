@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
+  Image,
   Dimensions,
   ScrollView,
   Animated,
@@ -11,41 +12,13 @@ import {
 
 const { height } = Dimensions.get("window");
 
+const fallbackImage = require("../assets/Images/Applineces/ro.png");
+
+import { horizontalScale as hs, verticalScale as vs, moderateScale as ms } from "../utils/matrix.utils";
+
 interface DeviceDescriptionSheetProps {
   device: any;
   onClose: () => void;
-}
-
-// Format basic filters object for display (e.g. sediment, spun, RO -> "Sediment, Spun, RO")
-function formatBasicFilters(basic: Record<string, unknown> | null | undefined): string {
-  if (!basic || typeof basic !== "object") return "N/A";
-  const names: Record<string, string> = {
-    sediment: "Sediment",
-    spun: "Spun",
-    pre: "Pre Carbon",
-    post: "Post",
-    UV: "UV",
-    UF: "UF",
-    RO: "RO",
-    TDS: "TDS",
-    Alkaline: "Alkaline",
-  };
-  const list = Object.keys(basic)
-    .filter((k) => basic[k])
-    .map((k) => names[k] || k)
-    .join(", ");
-  return list || "N/A";
-}
-
-// Format additional filters for display
-function formatAdditional(extra: Record<string, unknown> | null | undefined): string {
-  if (!extra || typeof extra !== "object") return "-";
-  const hasAny = Object.keys(extra).some((k) => extra[k]);
-  if (!hasAny) return "-";
-  const parts = Object.keys(extra)
-    .filter((k) => extra[k])
-    .map((k) => `${k}: ${extra[k]}`);
-  return parts.length ? parts.join(", ") : "Yes";
 }
 
 const DeviceDescriptionSheet: React.FC<DeviceDescriptionSheetProps> = ({
@@ -70,107 +43,100 @@ const DeviceDescriptionSheet: React.FC<DeviceDescriptionSheetProps> = ({
     }).start(() => onClose());
   };
 
-  const animStyle = { transform: [{ translateY }] };
+  const animStyle = {
+    transform: [{ translateY }],
+  };
 
+  // extract data
   const basic = device?.description?.basic;
   const extra = device?.description?.additional;
-  const deviceType = device?.deviceType || device?.type;
-  const deviceTypeName = typeof deviceType === "string" ? deviceType : deviceType?.name;
 
-  const lastServiceDate = device?.lastServiceDate;
-  const age = device?.description?.age;
-  const storageCapacity = device?.description?.storageCapacity;
-  const location = device?.description?.location;
+  // Calculate age from createdAt
+  const calculateAge = (createdAt: string) => {
+    if (!createdAt) return "0";
+    const createdDate = new Date(createdAt);
+    const currentDate = new Date();
+
+    let years = currentDate.getFullYear() - createdDate.getFullYear();
+    const m = currentDate.getMonth() - createdDate.getMonth();
+    if (m < 0 || (m === 0 && currentDate.getDate() < createdDate.getDate())) {
+      years--;
+    }
+    return Math.max(0, years).toString();
+  };
+
+  const age = calculateAge(device?.createdAt);
+
+  const iconSource = device?.deviceType?.iconUrl ? { uri: device.deviceType.iconUrl } : fallbackImage;
+
+  const basicTechStr = basic ? Object.keys(basic).filter(k => basic[k]).join(", ") : "Spun Filter, Basic Filtration Set, Ultra Violation, Reverse Osmosis";
+  const additionalTechStr = extra ? Object.keys(extra).filter(k => extra[k]).join(", ") : "-";
 
   return (
     <Animated.View style={[styles.sheet, animStyle]}>
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <View style={styles.line} />
+      {/* Top Handle */}
+      <View style={styles.handleContainer}>
+        <View style={styles.handleBar} />
+      </View>
 
-        {/* Illustration - match Serwise ApplienceProfile; add empty.png to assets to enable */}
-        {/* <Image
-          source={require("../assets/empty.png")}
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        {/* Title */}
+        <Text style={styles.mainTitle}>Appliance Profile</Text>
+
+        {/* Illustration */}
+        <Image
+          source={iconSource}
           style={styles.image}
-        /> */}
+        />
 
-        {/* SERVICE DATE CARD - match Serwise */}
-        <View style={styles.serviceCard}>
-          <View>
-            <Text style={styles.serviceText}>
-              {lastServiceDate
-                ? `1st ${deviceTypeName || "Device"} Service is Done On`
-                : `${deviceTypeName || "Device"} Service Information`}
-            </Text>
-            {lastServiceDate ? (
-              <View style={styles.dateRow}>
-                <Text style={styles.bigDate}>
-                  {new Date(lastServiceDate).getDate()}
-                </Text>
-                <View>
-                  <Text style={styles.month}>
-                    {new Date(lastServiceDate).toLocaleString("default", {
-                      month: "long",
-                    })}
-                  </Text>
-                  <Text style={styles.year}>
-                    {new Date(lastServiceDate).getFullYear()}
-                  </Text>
-                </View>
+        {/* BRAND STRIP */}
+        <View style={styles.brandStripContainer}>
+          <Text style={styles.brandStripText}>{device?.name || "KENT ULTRA WATER PURIFIER"}</Text>
+        </View>
+
+        {/* DETAILS SECTION */}
+        <View style={styles.detailsSection}>
+          <Text style={styles.sectionTitle}>DETAILS</Text>
+          <View style={styles.detailDividerFull} />
+
+          {/* Basic & Additional Tech Row */}
+          <View style={styles.techRow}>
+            <View style={styles.techColLeft}>
+              <View style={styles.techHeaderRow}>
+                <Text style={styles.techHeader}>BASIC</Text>
               </View>
-            ) : (
-              <Text style={styles.noDateText}>No service date recorded</Text>
-            )}
+              <Text style={styles.techValue}>{basicTechStr}</Text>
+            </View>
+            <View style={styles.verticalDivider} />
+            <View style={styles.techColRight}>
+              <View style={styles.techHeaderRow}>
+                <Text style={styles.techHeader}>ADDITIONAL</Text>
+              </View>
+              <Text style={styles.techValue}>{additionalTechStr}</Text>
+            </View>
+          </View>
+
+          {/* Stats Row */}
+          <View style={styles.statsRow}>
+            <View style={styles.statCol}>
+              <Text style={styles.statLine1}>{age} year</Text>
+              <Text style={styles.statLine2}>AGE</Text>
+            </View>
+            <View style={styles.verticalDividerSmall} />
+            <View style={styles.statCol}>
+              <Text style={styles.statLine1}>{device?.description?.storageCapacity || "12"} ltr</Text>
+              <Text style={styles.statLine2}>STORAGE CAP.</Text>
+            </View>
+            <View style={styles.verticalDividerSmall} />
+            <View style={styles.statCol}>
+              <Text style={styles.statLine1}>{device?.description?.location || "Kitchen"}</Text>
+              <Text style={styles.statLine2}>HOME LOCATION</Text>
+            </View>
           </View>
         </View>
 
-        {/* BRAND STRIP - match Serwise */}
-        <Text style={styles.brandStrip}>
-          {device?.name || deviceTypeName || "Device"}
-        </Text>
-
-        {/* DETAILS SECTION - match Serwise */}
-        <Text style={styles.sectionTitle}>DETAILS</Text>
-
-        <View style={styles.detailBox}>
-          <View style={styles.col}>
-            <Text style={styles.label}>BASIC</Text>
-            <Text style={styles.value}>
-              {formatBasicFilters(basic)}
-            </Text>
-          </View>
-          <View style={styles.col}>
-            <Text style={styles.label}>ADDITIONAL</Text>
-            <Text style={styles.value}>
-              {formatAdditional(extra)}
-            </Text>
-          </View>
-        </View>
-
-        {/* AGE, STORAGE CAP, LOCATION - always show three columns like Serwise */}
-        <View style={styles.row2}>
-          <View style={styles.row2Col}>
-            <Text style={styles.label}>AGE</Text>
-            <Text style={styles.bigValue}>
-              {age != null ? `${age} year${Number(age) > 1 ? "s" : ""}` : "-"}
-            </Text>
-          </View>
-          <View style={styles.row2Col}>
-            <Text style={styles.label}>STORAGE CAP</Text>
-            <Text style={styles.bigValue}>
-              {storageCapacity != null ? `${storageCapacity} ltr` : "-"}
-            </Text>
-          </View>
-          <View style={styles.row2Col}>
-            <Text style={styles.label}>LOCATION</Text>
-            <Text style={styles.bigValue}>
-              {location || "-"}
-            </Text>
-          </View>
-        </View>
-
-        {/* Close - match Serwise close button */}
-        <TouchableOpacity onPress={closeSheet} style={styles.closeWrap}>
-          <Text style={styles.closeText}>Close</Text>
+        <TouchableOpacity onPress={closeSheet} style={styles.closeBtnContainer}>
+          <Text style={styles.closeBtnText}>X</Text>
         </TouchableOpacity>
       </ScrollView>
     </Animated.View>
@@ -184,121 +150,305 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: 0,
     width: "100%",
-    height: "88%",
-    padding: 20,
-    backgroundColor: "#FFF",
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    elevation: 15,
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: hs(26),
+    borderTopRightRadius: hs(26),
+    elevation: 20,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: -5 },
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    zIndex: 1000
   },
-  line: {
-    width: 50,
-    height: 5,
-    backgroundColor: "#DDD",
-    alignSelf: "center",
-    borderRadius: 20,
-    marginBottom: 12,
+  handleContainer: {
+    alignItems: "center",
+    paddingTop: vs(12),
+    paddingBottom: vs(12),
+  },
+  handleBar: {
+    width: hs(40),
+    height: vs(5),
+    backgroundColor: "#D9D9D9",
+    borderRadius: 5,
+    marginBottom: vs(5),
+  },
+  handleDotsContainer: {
+    flexDirection: "row",
+    gap: hs(4),
+  },
+  handleDotActive: {
+    width: hs(16),
+    height: vs(5),
+    backgroundColor: "#D9D9D9",
+    borderRadius: 4,
+  },
+  handleDot: {
+    width: hs(5),
+    height: vs(5),
+    backgroundColor: "#D9D9D9",
+    borderRadius: 4,
+  },
+  scrollContent: {
+    paddingBottom: vs(40),
+  },
+  mainTitle: {
+    fontFamily: "System",
+    fontSize: hs(24),
+    fontWeight: "700",
+    color: "#000000",
+    textAlign: "center",
+    letterSpacing: -0.03 * 24,
+    marginBottom: vs(10),
   },
   image: {
-    width: 160,
-    height: 160,
+    width: hs(180),
+    height: hs(180),
     alignSelf: "center",
+    resizeMode: "contain",
+  },
+
+  // Horizontal Scroll for Service Dates
+  serviceScrollContainer: {
+    height: vs(110),
+    marginBottom: vs(16),
+  },
+  serviceCardsContainer: {
+    paddingHorizontal: hs(20),
+    gap: hs(15),
+    alignItems: "center",
   },
   serviceCard: {
-    backgroundColor: "#E5FCE4",
-    padding: 16,
-    borderRadius: 14,
-    marginVertical: 12,
-  },
-  serviceText: {
-    color: "#1C7D3A",
-    fontWeight: "600",
-    marginBottom: 6,
-    fontSize: 13,
-  },
-  noDateText: {
-    color: "#666",
-    fontSize: 13,
-  },
-  dateRow: {
+    width: hs(270),
+    height: vs(96),
+    borderRadius: hs(10),
+    borderWidth: 2,
+    borderColor: "#000000",
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    justifyContent: "space-between",
+    paddingHorizontal: hs(16),
   },
-  bigDate: {
-    fontSize: 42,
-    fontWeight: "800",
-    color: "#000",
+  serviceCardGreen: {
+    backgroundColor: "#57A00A",
   },
-  month: {
-    fontSize: 16,
-    color: "#444",
+  serviceCardLight: {
+    backgroundColor: "#F7F7F7",
   },
-  year: {
-    fontSize: 14,
-    color: "#777",
+
+  // Green Card Text
+  serviceTextContainer: {
+    width: hs(150),
+    justifyContent: "center",
   },
-  brandStrip: {
-    backgroundColor: "#1460F2",
-    color: "#FFF",
-    padding: 12,
-    textAlign: "center",
+  serviceTextWhite: {
+    fontFamily: "System",
+    fontWeight: "600",
+    fontSize: hs(17),
+    color: "#FFFFFF",
+    lineHeight: vs(21),
+    letterSpacing: -0.03 * 18,
+    textAlign: "center"
+  },
+  superscript: {
+    fontSize: hs(11),
+    lineHeight: vs(14),
+  },
+
+  // Second Card Text
+  serviceTextContainerSecond: {
+    width: hs(150),
+    justifyContent: "center",
+    alignItems: "center",
+    gap: vs(4),
+  },
+  serviceTextBlack: {
+    fontFamily: "System",
+    fontWeight: "600",
+    fontSize: hs(17),
+    color: "#000000",
+    lineHeight: vs(21),
+    letterSpacing: -0.03 * 18,
+    textAlign: "center"
+  },
+  rescheduleBtn: {
+    paddingVertical: vs(2),
+  },
+  rescheduleText: {
+    fontFamily: "System",
+    fontWeight: "600",
+    fontSize: hs(10),
+    color: "#B7B7B7",
+    letterSpacing: -0.03 * 10,
+  },
+
+  // Date Boxes
+  dateBoxWhite: {
+    width: hs(70),
+    height: hs(70),
+    backgroundColor: "#FFFFFF",
+    borderRadius: hs(7.2),
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  dateBoxBlack: {
+    width: hs(70),
+    height: hs(70),
+    backgroundColor: "#000000",
+    borderRadius: hs(7.2),
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  dayTextGrey: {
+    fontFamily: "System",
+    fontWeight: "500",
+    fontSize: hs(11),
+    color: "#838383",
+    marginTop: vs(-4),
+  },
+  bigDateBlack: {
+    fontFamily: "System",
     fontWeight: "700",
-    borderRadius: 6,
-    marginBottom: 25,
-    fontSize: 16,
+    fontSize: hs(40),
+    color: "#000000",
+    lineHeight: hs(46),
+    marginVertical: vs(-4),
+  },
+  bigDateWhite: {
+    fontFamily: "System",
+    fontWeight: "700",
+    fontSize: hs(40),
+    color: "#FFFFFF",
+    lineHeight: hs(46),
+    marginVertical: vs(-4),
+  },
+  monthYearBlack: {
+    fontFamily: "System",
+    fontWeight: "500",
+    fontSize: hs(11),
+    color: "#000000",
+    marginBottom: vs(-2)
+  },
+  monthYearWhite: {
+    fontFamily: "System",
+    fontWeight: "500",
+    fontSize: hs(11),
+    color: "#FFFFFF",
+    marginBottom: vs(-2)
+  },
+
+  // Brand Strip
+  brandStripContainer: {
+    width: "90%",
+    alignSelf: "center",
+    backgroundColor: "#1855E3",
+    paddingVertical: vs(16),
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: vs(24),
+  },
+  brandStripText: {
+    fontFamily: "System",
+    fontWeight: "700",
+    fontSize: hs(20),
+    color: "#FFFFFF",
+    textTransform: "uppercase",
+  },
+
+  // Details Section
+  detailsSection: {
+    paddingHorizontal: hs(20),
   },
   sectionTitle: {
-    fontSize: 14,
+    fontFamily: "System",
     fontWeight: "700",
-    color: "#1460F2",
-    marginBottom: 10,
+    fontSize: hs(18),
+    color: "#1855E3",
+    textTransform: "uppercase",
+    marginBottom: vs(8),
   },
-  detailBox: {
+  detailDividerFull: {
+    height: 1,
+    backgroundColor: "#000000",
+    marginBottom: vs(16),
+  },
+
+  techRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderColor: "#EEE",
+    marginBottom: vs(20),
   },
-  col: {
-    width: "48%",
+  techColLeft: {
+    flex: 1,
+    paddingRight: hs(10),
   },
-  label: {
-    fontSize: 12,
-    color: "#999",
+  techColRight: {
+    flex: 1,
+    paddingLeft: hs(20),
   },
-  value: {
-    marginTop: 4,
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#444",
+  verticalDivider: {
+    width: 1,
+    backgroundColor: "#000000",
   },
-  row2: {
+  techHeaderRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginTop: 15,
-    marginBottom: 10,
+    alignItems: "center",
+    marginBottom: vs(6),
   },
-  row2Col: {
+  techHeader: {
+    fontFamily: "System",
+    fontWeight: "700",
+    fontSize: hs(16),
+    color: "#000000",
+    textTransform: "uppercase",
+  },
+  techValue: {
+    fontFamily: "System",
+    fontWeight: "500",
+    fontSize: hs(11),
+    color: "#000000",
+    lineHeight: vs(15),
+  },
+
+  statsRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: vs(10),
+    marginBottom: vs(20),
+  },
+  statCol: {
     flex: 1,
   },
-  bigValue: {
-    fontSize: 16,
+  verticalDividerSmall: {
+    width: 1,
+    height: vs(34),
+    backgroundColor: "#000000",
+    marginHorizontal: hs(10),
+  },
+  statLine1: {
+    fontFamily: "System",
     fontWeight: "700",
-    marginTop: 3,
-    color: "#444",
+    fontSize: hs(16),
+    color: "#000000",
   },
-  closeWrap: {
-    marginTop: 20,
-    padding: 15,
-    alignItems: "center",
+  statLine2: {
+    fontFamily: "System",
+    fontWeight: "500",
+    fontSize: hs(10),
+    color: "#000000",
+    marginTop: vs(2),
   },
-  closeText: {
+
+  closeBtnContainer: {
+    marginTop: vs(15),
+    paddingBottom: vs(20),
+  },
+   closeBtnText: {
     textAlign: "center",
-    fontSize: 15,
+    fontSize: hs(24),
+    fontWeight: '700',
     color: "red",
-    marginTop: 8,
-    fontWeight: "600",
-  },
+    fontFamily: "System"
+  }
 });

@@ -1,4 +1,5 @@
 import messaging, { FirebaseMessagingTypes } from '@react-native-firebase/messaging';
+import { PermissionsAndroid, Platform } from 'react-native';
 import api from '../config/api.config';
 
 type NewJobHandler = (data: {
@@ -18,10 +19,21 @@ class NotificationService {
      */
     async init(userId: string): Promise<void> {
         try {
-            const authStatus = await messaging().requestPermission();
-            const enabled =
-                authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
-                authStatus === messaging.AuthorizationStatus.PROVISIONAL;
+            let enabled = false;
+
+            if (Platform.OS === 'android') {
+                if (Platform.Version >= 33) {
+                    const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+                    enabled = granted === PermissionsAndroid.RESULTS.GRANTED;
+                } else {
+                    enabled = true; // No explicit permission needed < 33
+                }
+            } else {
+                const authStatus = await messaging().requestPermission();
+                enabled =
+                    authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
+                    authStatus === messaging.AuthorizationStatus.PROVISIONAL;
+            }
 
             if (!enabled) {
                 console.warn('FCM permission not granted');

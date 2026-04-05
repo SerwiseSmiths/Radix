@@ -22,6 +22,7 @@ export function UpdateVersionProvider({ children }: { children: React.ReactNode 
   const [showUpdatePopup, setShowUpdatePopup] = useState(false);
 
   const checkVersion = useCallback(async () => {
+    console.log('[UpdateVersion] checkVersion called');
     const result = await checkAppVersion();
     if (result) {
       setUpdateInfo(result);
@@ -39,6 +40,7 @@ export function UpdateVersionProvider({ children }: { children: React.ReactNode 
       forceUpdate: false,
       optionalUpdate: true,
       latestVersion: "99.0.0",
+      apkUrl: null,
       storeUrl: defaultStoreUrl,
     });
     setShowUpdatePopup(true);
@@ -49,6 +51,7 @@ export function UpdateVersionProvider({ children }: { children: React.ReactNode 
       forceUpdate: true,
       optionalUpdate: false,
       latestVersion: "99.0.0",
+      apkUrl: null,
       storeUrl: defaultStoreUrl,
     });
     setShowUpdatePopup(true);

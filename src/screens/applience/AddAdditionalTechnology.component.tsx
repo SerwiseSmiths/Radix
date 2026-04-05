@@ -137,14 +137,17 @@ export default function AddAdditionalTech({ navigation }: any) {
 
       // Create the device
       const deviceResponse = await api.post("/device", devicePayload);
-      const newDevice = deviceResponse.data.data;
+      const newDevice = deviceResponse.data.data.device;
 
       console.log("Device created:", newDevice);
 
       // Add device to complaint
       await ComplaintService.addDevice(complaintId, newDevice._id);
-
       console.log("Device added to complaint");
+
+      // Advance stage to ESTIMATION (important for flow consistency)
+      await ComplaintService.updateComplaintStage(complaintId, "ESTIMATION");
+      console.log("Complaint stage updated to ESTIMATION");
 
       // Reset appliance context
       resetAppliance();

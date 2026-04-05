@@ -47,9 +47,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           }
 
           setUser(data.data?.user ?? data.user);
-        } catch (err) {
+        } catch (err: any) {
           console.log("Auto login failed:", err);
-          await AuthStorage.clearTokens();
+          if (err.response?.status === 401) {
+            // await AuthStorage.clearTokens();
+          }
         }
       }
 

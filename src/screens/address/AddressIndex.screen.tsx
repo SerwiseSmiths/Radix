@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Image } from "react-native";
 import api from "../../config/api.config";
+import { cachedApiGet } from "../../lib/apiCache";
 import AddressCard from "../../components/addressCard.component";
 import { StackNavigationProp, StackScreenProps } from "@react-navigation/stack";
 import { AddressStackParamList, RootStackParamList } from "../../navigator/type";
@@ -18,9 +19,9 @@ const  AddressIndexScreen : React.FC<AddressIndexScreenProps> = ({navigation}) =
 
   const fetchAddresses = async () => {
     try {
-      const res = await api.get("/address");
-      console.log(res.data.data)
-      setAddresses(res.data.data.addresses || []);
+      const res = await cachedApiGet<any>("/address");
+      console.log(res.data);
+      setAddresses(res.data.addresses || []);
     } catch (e) {
       console.log("Fetch address error", e);
     }

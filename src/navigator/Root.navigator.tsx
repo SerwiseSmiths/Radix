@@ -78,10 +78,9 @@ export default function RootNavigator() {
   }, []);
 
   useEffect(() => {
-    // Register the popup handler with NotificationService (for FCM taps)
+    // Register the popup handler with NotificationService (for FCM taps).
+    // setupOpenedNotificationHandler is called inside NotificationService.init() — no need to call it here too.
     NotificationService.setNewJobHandler(openNewJobPopup);
-    // Setup background/quit notification tap handler
-    NotificationService.setupOpenedNotificationHandler();
   }, [openNewJobPopup]);
 
   const openNewJobPopupFromPayload = useCallback((data: any) => {
@@ -89,7 +88,7 @@ export default function RootNavigator() {
     openNewJobPopup({
       complaintId: complaint?._id ?? data?.complaintId ?? '',
       title: complaint?.title ?? 'New Service Request',
-      deviceType: complaint?.device?.name ?? complaint?.device?.deviceType ?? complaint?.deviceId ?? '',
+      deviceType: typeof complaint?.deviceId === 'object' ? (complaint?.deviceId?.name || complaint?.deviceId?.deviceType || 'Unknown Device') : String(complaint?.device?.name ?? complaint?.deviceTypeId ?? complaint?.deviceId ?? 'Unknown Device'),
       customerName: `${complaint?.user?.firstName ?? ''} ${complaint?.user?.lastName ?? ''}`.trim() || (complaint?.user?.phoneNo ?? ''),
       address: [
         complaint?.addressId?.house_no ?? complaint?.address?.house_no,
@@ -102,33 +101,34 @@ export default function RootNavigator() {
   }, [openNewJobPopup]);
 
   useEffect(() => {
-    if (!user) return;
+    const userId = user?.id || user?._id;
+    if (!userId) return;
 
     // Init FCM token registration
-    NotificationService.init(user._id);
+    NotificationService.init(userId);
 
     // Socket: global listeners — work from any screen (connection is app-level in App.tsx)
-    SocketService.setOnComplaintCreated((data: any) => {
+    const unsub1 = SocketService.on('complaint:created', (data: any) => {
       console.log("🔔 New complaint event received:", data);
       openNewJobPopupFromPayload(data);
     });
 
     // Also listen for provider_assigned event
-    SocketService.setOnProviderAssigned((data: any) => {
+    const unsub2 = SocketService.on('complaint:provider_assigned', (data: any) => {
       console.log("🔔 Provider assigned event received:", data);
       openNewJobPopupFromPayload(data);
     });
 
     // Complaint assigned with accept/reject (30s) — primary source for new job popup
-    SocketService.setOnComplaintAssigned((data: any) => {
+    const unsub3 = SocketService.on('complaint:assigned', (data: any) => {
       console.log("🔔 Complaint assigned (accept/reject) received:", data);
       openNewJobPopupFromPayload(data);
     });
 
     return () => {
-      SocketService.setOnComplaintCreated(() => { });
-      SocketService.setOnProviderAssigned(() => { });
-      SocketService.setOnComplaintAssigned(() => { });
+      unsub1();
+      unsub2();
+      unsub3();
     };
   }, [user, openNewJobPopupFromPayload]);
 
@@ -138,11 +138,11 @@ export default function RootNavigator() {
       setNewJobComplaint(null);
       return;
     }
-    try {
-      await ComplaintService.acceptComplaintAssignment(complaintId);
-    } catch (e) {
-      console.warn('Accept complaint failed:', e);
-    }
+    // try {
+    //   await ComplaintService.acceptComplaintAssignment(complaintId);
+    // } catch (e) {
+    //   console.warn('Accept complaint failed:', e);
+    // }
     setNewJobComplaint(null);
   };
 
@@ -152,11 +152,11 @@ export default function RootNavigator() {
       setNewJobComplaint(null);
       return;
     }
-    try {
-      await ComplaintService.rejectComplaintAssignment(complaintId);
-    } catch (e) {
-      console.warn('Reject complaint failed:', e);
-    }
+    // try {
+    //   await ComplaintService.rejectComplaintAssignment(complaintId);
+    // } catch (e) {
+    //   console.warn('Reject complaint failed:', e);
+    // }
     setNewJobComplaint(null);
   };
 
@@ -180,11 +180,10 @@ export default function RootNavigator() {
 }
 
 function RunVersionCheck() {
-  const { user } = useAuth();
   const { checkVersion } = useUpdateVersion();
   useEffect(() => {
-    if (user) checkVersion();
-  }, [user, checkVersion]);
+    checkVersion();
+  }, []);
   return null;
 }
 

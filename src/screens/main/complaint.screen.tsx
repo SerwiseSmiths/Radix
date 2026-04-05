@@ -11,12 +11,14 @@ import {
 import ComplaintDetailsPopup from "../../components/compalintDetailsPopup";
 import { Image } from "react-native";
 import { Linking } from "react-native";
-import { useRoute } from "@react-navigation/native";
+import { useRoute, useFocusEffect } from "@react-navigation/native";
+import { useCallback } from "react";
 import ComplaintService from "../../services/Complaint.service";
 import SocketService from "../../services/Socket.service";
 import CMSService from "../../services/CMS.service";
+import { horizontalScale as hs, verticalScale as vs } from "../../utils/matrix.utils";
 
-const filters = ["All", "Re-Open", "Open", "Closed"];
+const filters = ["All", "Re-Open", "Open"];
 /** Set to true to show Planned Map View button (temporarily hidden) */
 const SHOW_PLAIN_MAP_BUTTON = false;
 
@@ -29,47 +31,67 @@ const ComplaintsScreen = () => {
   const [error, setError] = useState<string | null>(null);
   /** Strapi device type id -> type name (e.g. "1" -> "RO") */
   const [deviceTypeMap, setDeviceTypeMap] = useState<Record<string, string>>({});
+  const deviceTypeMapRef = React.useRef<Record<string, string>>({});
 
   const route = useRoute<any>();
 
-  // Setup socket listeners
-  useEffect(() => {
-    // NOTE: complaint:created is handled globally in Root.navigator.tsx (shows popup).
-    // We only subscribe to other events here for refreshing the list.
-
-    SocketService.setOnComplaintStageChanged((data) => {
-      console.log("Complaint stage changed:", data);
-      fetchComplaints(); // Refresh list
-    });
-
-    SocketService.setOnComplaintUpdated((data) => {
-      console.log("Complaint updated:", data);
-      fetchComplaints(); // Refresh list
-    });
-
-    SocketService.setOnPaymentDone((data) => {
-      console.log("Payment received:", data);
-      Alert.alert("Payment Received", "Payment has been completed for a complaint!");
-      fetchComplaints(); // Refresh list
-    });
-
-    SocketService.setOnComplaintCompleted((data) => {
-      console.log("Complaint completed:", data);
-      fetchComplaints(); // Refresh list
-    });
-
-    return () => {
-      // Clean up listeners
-      SocketService.setOnComplaintStageChanged(() => { });
-      SocketService.setOnComplaintUpdated(() => { });
-      SocketService.setOnPaymentDone(() => { });
-      SocketService.setOnComplaintCompleted(() => { });
-    };
+  // Silent background refresh — no loading spinner, just updates the list
+  const silentRefresh = useCallback(async () => {
+    try {
+      const response = await ComplaintService.getProviderComplaints();
+      const apiComplaints = response.data.complaints || [];
+      setComplaints(apiComplaints.map((c: any) => mapComplaintToUI(c, deviceTypeMapRef.current)));
+    } catch (err) {
+      console.warn("Silent refresh failed:", err);
+    }
   }, []);
 
+  // Setup socket listeners
+  useEffect(() => {
+    const unsub1 = SocketService.on('complaint:stage_changed', () => silentRefresh());
+    const unsub2 = SocketService.on('complaint:updated', () => silentRefresh());
+    const unsub3 = SocketService.on('complaint:completed', () => silentRefresh());
+    const unsub4 = SocketService.on('complaint:rejected', () => silentRefresh());
+    const unsub5 = SocketService.on('complaint:quote_added', () => silentRefresh());
+    const unsub6 = SocketService.on('complaint:payment_done', (data) => {
+      Alert.alert("Payment Received", "Payment has been completed for a complaint!");
+      silentRefresh();
+    });
+    const unsub7 = SocketService.on('complaint:created', () => silentRefresh());
+    const unsub8 = SocketService.on('complaint:assigned', () => silentRefresh());
+    const unsub9 = SocketService.on('complaint:provider_assigned', () => silentRefresh());
+
+    return () => {
+      unsub1();
+      unsub2();
+      unsub3();
+      unsub4();
+      unsub5();
+      unsub6();
+      unsub7();
+      unsub8();
+      unsub9();
+    };
+  }, [silentRefresh]);
+
   const mapComplaintToUI = (c: any, typeMap?: Record<string, string>) => {
-    const dtMap = typeMap ?? deviceTypeMap;
-    const deviceTypeName = dtMap[String(c.deviceTypeId ?? c.deviceId?.deviceType)] ?? c.deviceId?.name ?? "Device";
+    const dtMap = typeMap ?? deviceTypeMapRef.current;
+    
+    // Attempt to extract device type ID properly
+    const typeIdToUse = String(c.deviceTypeId ?? c.deviceId?.deviceType ?? c.device?.deviceType);
+    
+    // We do NOT want to fallback to Device Name here. If the dtMap mapping is not yet ready, 
+    // it will return undefined, so we fallback to a generic term instead of the distinct user-given name.
+    const deviceTypeName = dtMap[typeIdToUse] ?? "Unknown Type";
+    
+    console.log("deviceType debug:", { 
+      typeIdToUse, 
+      deviceTypeName, 
+      c_deviceTypeId: c.deviceTypeId, 
+      c_deviceId_deviceType: c.deviceId?.deviceType,
+      dtMap_keys: Object.keys(dtMap)
+    });
+    
     return {
       id: `#${c._id}`, // short id for UI
       complaintId: c._id,        // real id
@@ -81,7 +103,9 @@ const ComplaintsScreen = () => {
 
       customer: {
         name: `${c.user?.firstName} ${c.user?.lastName}`,
-        address: `${c.addressId?.house_no}, ${c.addressId?.society_name}, ${c.addressId?.city} - ${c.addressId?.pin_code}`,
+        address: c.addressId
+          ? `${c.addressId.house_no || ''}, ${c.addressId.society_name || ''}, ${c.addressId.city || ''} - ${c.addressId.pin_code || ''}`.replace(/^,\s*|,\s*$/g, '').replace(/,\s*,/g, ',')
+          : 'Address not available',
       },
 
       devices: c.deviceId ? [c.deviceId.name] : [],
@@ -126,10 +150,12 @@ const ComplaintsScreen = () => {
         ]);
         if (cancelled) return;
         const map: Record<string, string> = {};
-        list.forEach(({ id, type }: { id: number; type: string }) => {
-          map[String(id)] = type;
+        list.forEach(({ id, documentId, type }: { id: number; documentId: string; type: string }) => {
+          map[documentId || String(id)] = type;
         });
         setDeviceTypeMap(map);
+        deviceTypeMapRef.current = map;
+        
         const apiComplaints = response.data?.complaints ?? [];
         setComplaints(apiComplaints.map((c: any) => mapComplaintToUI(c, map)));
       } catch (err: any) {
@@ -140,8 +166,13 @@ const ComplaintsScreen = () => {
         if (!cancelled) setLoading(false);
       }
     })();
-    return () => { cancelled = true; };
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchComplaints();
+    }, [])
+  );
 
   useEffect(() => {
     if (route.params?.complaintId) {
@@ -150,12 +181,12 @@ const ComplaintsScreen = () => {
       ComplaintService.getProviderComplaints().then((response) => {
         const apiComplaints = response.data?.complaints || [];
         console.log("apiComplaints", apiComplaints);
-        const mapped = apiComplaints.map(mapComplaintToUI);
+        const mapped = apiComplaints.map((c: any) => mapComplaintToUI(c));
         setComplaints(mapped);
         const found = mapped.find(
           (c: any) => c.complaintId === route.params.complaintId
         );
-        if (found) {
+        if (found && found.stage !== "COMPLETED" && found.stage !== "REJECTED") {
           openComplaint(found);
         }
       }).catch((e) => {
@@ -169,16 +200,8 @@ const ComplaintsScreen = () => {
       setLoading(true);
       setError(null);
       const response = await ComplaintService.getProviderComplaints();
-
-      console.log("Provider complaints response:", response);
-
-      console.log("Provider complaints response:", response.data);
-
       const apiComplaints = response.data.complaints || [];
-      console.log("Provider complaints response:", apiComplaints);
-      const mapped = apiComplaints.map
-        (mapComplaintToUI);
-      setComplaints(mapped);
+      setComplaints(apiComplaints.map((c: any) => mapComplaintToUI(c, deviceTypeMapRef.current)));
     } catch (err: any) {
       console.error("Failed to fetch complaints:", err);
       setError(err.message || "Failed to load complaints");
@@ -204,6 +227,8 @@ const ComplaintsScreen = () => {
         return 4;
       case "COMPLETED":
         return 5;
+      case "REJECTED":
+        return 6;
       default:
         return -1;
     }
@@ -212,43 +237,52 @@ const ComplaintsScreen = () => {
 
   const filteredComplaints = complaints.filter((c) => {
     const isClosed = c.stage === "COMPLETED" || c.stage === "REJECTED";
+    if (isClosed) return false; // Filter out closed and rejected complaints
+
     const hasParentComplaint = !!c.parentId;
     if (activeFilter === "All") return true;
-    if (activeFilter === "Closed") return isClosed;
-    if (activeFilter === "Re-Open") return hasParentComplaint && !isClosed;
-    if (activeFilter === "Open") return !hasParentComplaint && !isClosed;
+    if (activeFilter === "Re-Open") return hasParentComplaint;
+    if (activeFilter === "Open") return !hasParentComplaint;
     return true;
   });
 
-  const mapComplaintToPopup = (c: any) => ({
-    id: c._id,
-    phoneNo: c.user?.phoneNo,
+  const mapComplaintToPopup = (c: any) => {
+    const dtMap = deviceTypeMapRef.current;
+    const typeIdToUse = String(c.deviceTypeId ?? c.deviceId?.deviceType ?? c.device?.deviceType);
+    const deviceTypeName = dtMap[typeIdToUse] ?? "Unknown Type";
+    
+    return {
+      id: c._id,
+      phoneNo: c.user?.phoneNo,
 
-    openTime: new Date(c.createdAt).toLocaleTimeString("en-IN", {
-      hour: "2-digit",
-      minute: "2-digit",
-    }),
+      openTime: new Date(c.createdAt).toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
 
-    customer: {
-      name: `${c.user?.firstName} ${c.user?.lastName}`,
-      address: `${c.addressId?.house_no}, ${c.addressId?.society_name}, ${c.addressId?.city} - ${c.addressId?.pin_code}`,
-    },
+      customer: {
+        name: `${c.user?.firstName} ${c.user?.lastName}`,
+        address: c.addressId
+          ? `${c.addressId.house_no || ''}, ${c.addressId.society_name || ''}, ${c.addressId.city || ''} - ${c.addressId.pin_code || ''}`.replace(/^,\s*|,\s*$/g, '').replace(/,\s*,/g, ',')
+          : 'Address not available',
+      },
 
-    issues: [
-      c.title, // you can replace with real issues later
-    ],
+      issues: [
+        c.title, // you can replace with real issues later
+      ],
 
-    status: getStatusFromStage(c.stage),
+      status: getStatusFromStage(c.stage),
 
-    device: c.deviceId
-      ? {
-          ...c.deviceId,
-          type: deviceTypeMap[String(c.deviceTypeId ?? c.deviceId?.deviceType)] ?? c.deviceId?.deviceType ?? "",
-        }
-      : null,
+      device: c.deviceId
+        ? {
+            ...c.deviceId,
+            type: deviceTypeName,
+          }
+        : null,
 
-    raw: c, // keep original object if needed later
-  });
+      raw: c, // keep original object if needed later
+    };
+  };
 
 
   if (loading) {
@@ -317,10 +351,16 @@ const ComplaintsScreen = () => {
             key={item.complaintId ?? item.id}
             onPress={() => openComplaint(mapComplaintToPopup(item.raw ?? item))}
           >
-            <View style={styles.card}>
+            <View style={[
+              styles.card, 
+              item.stage === "COMPLETED" && { borderColor: "#41A450", borderLeftWidth: hs(6) },
+              item.stage === "REJECTED" && { borderColor: "#FF0000", borderLeftWidth: hs(6) }
+            ]}>
               <View style={styles.left}>
                 <View style={{ flexDirection: "row", justifyContent: "flex-start" }}>
-                  <Text style={styles.complaintId}>#{item.id.slice(-6)}</Text>
+                  <Text style={[styles.complaintId, item.stage === "COMPLETED" && { color: "#41A450" }, item.stage === "REJECTED" && { color: "#FF0000" }]}>
+                    #{item.id.slice(-6)}
+                  </Text>
                   <Text style={styles.time}>{item.time}</Text>
                 </View>
 
@@ -352,10 +392,10 @@ const ComplaintsScreen = () => {
                   style={styles.iconBtn}
                   onPress={() => {
                     const address = item.customer?.address || 
-                      (item.raw?.address ? 
-                        `${item.raw.address.house_no || ''}, ${item.raw.address.society_name || ''}, ${item.raw.address.city || ''} - ${item.raw.address.pin_code || ''}`.replace(/^,\s*|,\s*$/g, '').replace(/,\s*,/g, ',') :
+                      (item.raw?.addressId ? 
+                        `${item.raw.addressId.house_no || ''}, ${item.raw.addressId.society_name || ''}, ${item.raw.addressId.city || ''} - ${item.raw.addressId.pin_code || ''}`.replace(/^,\s*|,\s*$/g, '').replace(/,\s*,/g, ',') :
                         '');
-                    if (address) {
+                    if (address && address !== 'Address not available') {
                       const encodedAddress = encodeURIComponent(address);
                       const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodedAddress}`;
                       Linking.openURL(googleMapsUrl).catch(err => {

@@ -1,16 +1,30 @@
 import api from '../config/api.config';
+import { cachedApiGet } from '../lib/apiCache';
+import { queryClient } from '../lib/queryClient';
 
 class ComplaintService {
     /**
-     * Get all complaints assigned to the current provider
+     * Get all complaints assigned to the current provider (all stages)
      */
     async getProviderComplaints() {
         try {
             const response = await api.get('/complaint/provider');
-            console.log("Provider complaints response:", response.data);
             return response.data;
         } catch (error) {
             console.error('Failed to fetch provider complaints:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * Get only open (non-completed, non-rejected) complaints — used for home screen count
+     */
+    async getOpenProviderComplaints() {
+        try {
+            const response = await api.get('/complaint/provider/open');
+            return response.data;
+        } catch (error) {
+            console.error('Failed to fetch open provider complaints:', error);
             throw error;
         }
     }
@@ -34,6 +48,7 @@ class ComplaintService {
     async updateComplaintStage(id: string, stage: string) {
         try {
             const response = await api.patch(`/complaint/${id}/stage`, { stage });
+            queryClient.invalidateQueries({ queryKey: ["radix"] });
             return response.data;
         } catch (error) {
             console.error(`Failed to update complaint stage:`, error);
@@ -49,6 +64,7 @@ class ComplaintService {
             const response = await api.patch(`/complaint/${complaintId}/device`, {
                 deviceId,
             });
+            queryClient.invalidateQueries({ queryKey: ["radix"] });
             return response.data;
         } catch (error) {
             console.error(`Failed to add device to complaint:`, error);
@@ -62,6 +78,7 @@ class ComplaintService {
     async updateComplaint(id: string, data: any) {
         try {
             const response = await api.put(`/complaint/${id}`, data);
+            queryClient.invalidateQueries({ queryKey: ["radix"] });
             return response.data;
         } catch (error) {
             console.error(`Failed to update complaint:`, error);
@@ -77,6 +94,7 @@ class ComplaintService {
             const response = await api.patch(`/complaint/${complaintId}/quote`, {
                 quoteId,
             });
+            queryClient.invalidateQueries({ queryKey: ["radix"] });
             return response.data;
         } catch (error) {
             console.error(`Failed to add quote to complaint:`, error);
@@ -118,6 +136,7 @@ class ComplaintService {
     async acceptComplaintAssignment(complaintId: string) {
         try {
             const response = await api.patch(`/complaint/${complaintId}/accept`);
+            queryClient.invalidateQueries({ queryKey: ["radix"] });
             return response.data;
         } catch (error) {
             console.error('Failed to accept complaint assignment:', error);
@@ -131,6 +150,7 @@ class ComplaintService {
     async rejectComplaintAssignment(complaintId: string) {
         try {
             const response = await api.patch(`/complaint/${complaintId}/reject-assignment`);
+            queryClient.invalidateQueries({ queryKey: ["radix"] });
             return response.data;
         } catch (error) {
             console.error('Failed to reject complaint assignment:', error);

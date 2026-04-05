@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import {
   View,
   Text,
@@ -8,7 +8,7 @@ import {
   ScrollView,
   ActivityIndicator,
 } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { MainStackParamList } from "../../navigator/type";
 import { StackScreenProps } from "@react-navigation/stack";
 import HomeService from "../../services/Home.service";
@@ -17,60 +17,79 @@ import NotificationService from "../../services/Notification.service";
 import SocketService from "../../services/Socket.service";
 import { useAuth } from "../../context/Auth.context";
 import { useUpdateVersion } from "../../context/UpdateVersion.context";
+import { useCallback, useState } from "react";
 
 type HomeScreenProps = StackScreenProps<MainStackParamList, "Home">;
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation, route }) => {
-  const [loading, setLoading] = useState(true);
-  const [homeData, setHomeData] = useState<any>(null);
-  const [error, setError] = useState<string | null>(null);
   const { user } = useAuth();
   const { showTestOptionalUpdate, showTestForceUpdate } = useUpdateVersion();
 
-  useEffect(() => {
-    fetchHomeData();
-  }, []);
+  const [homeData, setHomeData] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isError, setIsError] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
 
-  const fetchHomeData = async () => {
+  const refetch = useCallback(async () => {
     try {
-      setLoading(true);
+      setIsError(false);
       const [homeResponse, taskResponse] = await Promise.all([
         HomeService.getHomeStats(),
-        ComplaintService.getProviderComplaints(),
+        ComplaintService.getOpenProviderComplaints(),
       ]);
-      console.log("Home data:", homeResponse);
-
       const taskList = taskResponse.data?.complaints ?? [];
       const totalTaskCount = Array.isArray(taskList) ? taskList.length : 0;
-
-      // Map API response to expected format (task count from provider complaints)
-      const data = {
+      setHomeData({
         name: homeResponse.data?.name || "Provider",
         profileImage: user?.profileImage || route.params?.profileImage,
         total: homeResponse.data?.wallet || 0,
-        todaysEarning: 0, // TODO: Backend doesn't provide this yet
+        todaysEarning: 0,
         totalTask: totalTaskCount,
-      };
-
-      setHomeData(data);
-      setError(null);
-    } catch (err: any) {
-      console.error("Failed to fetch home data:", err);
-      setError(err.message || "Failed to load data");
-      // Fallback to route params if available
-      if (route.params) {
-        setHomeData(route.params);
-      }
-    } finally {
-      setLoading(false);
+      });
+    } catch (e) {
+      setIsError(true);
+      setError(e as Error);
     }
-  };
+  }, [user, route.params]);
+
+  useEffect(() => {
+    refetch().finally(() => setIsLoading(false));
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+    }, [refetch])
+  );
+
+  // Silently refresh task count on any complaint socket event
+  useEffect(() => {
+    const handler = () => refetch();
+    const unsub1 = SocketService.on('complaint:created', handler);
+    const unsub2 = SocketService.on('complaint:stage_changed', handler);
+    const unsub3 = SocketService.on('complaint:updated', handler);
+    const unsub4 = SocketService.on('complaint:completed', handler);
+    const unsub5 = SocketService.on('complaint:rejected', handler);
+    const unsub6 = SocketService.on('complaint:payment_done', handler);
+    const unsub7 = SocketService.on('complaint:assigned', handler);
+    const unsub8 = SocketService.on('complaint:provider_assigned', handler);
+    return () => {
+      unsub1();
+      unsub2();
+      unsub3();
+      unsub4();
+      unsub5();
+      unsub6();
+      unsub7();
+      unsub8();
+    };
+  }, [refetch]);
 
   const goToComplaints = () => {
     navigation.navigate("Complaints", { complaintId: undefined });
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
         <ActivityIndicator size="large" color="#000" />
@@ -79,18 +98,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation, route }) => 
     );
   }
 
-  if (error && !homeData) {
+  if (isError && !homeData) {
     return (
       <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
-        <Text style={{ color: "red", marginBottom: 10 }}>Error: {error}</Text>
-        <TouchableOpacity onPress={fetchHomeData} style={{ padding: 10, backgroundColor: "#000", borderRadius: 8 }}>
+        <Text style={{ color: "red", marginBottom: 10 }}>Error: {(error as Error)?.message ?? "Failed to load data"}</Text>
+        <TouchableOpacity onPress={() => refetch()} style={{ padding: 10, backgroundColor: "#000", borderRadius: 8 }}>
           <Text style={{ color: "#fff" }}>Retry</Text>
         </TouchableOpacity>
       </View>
     );
   }
 
-  const data = homeData || { ...route.params, profileImage: user?.profileImage || route.params?.profileImage };
+  const data =
+    homeData || { ...route.params, profileImage: user?.profileImage || route.params?.profileImage };
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
@@ -166,7 +186,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation, route }) => 
       </TouchableOpacity>
 
       {/* ── DEV TESTING ──────────────────────────────────── */}
-{/*       
+      {/*       
       <View style={styles.devSection}>
         <Text style={styles.devTitle}>🛠 DEV: Test Notifications</Text>
 

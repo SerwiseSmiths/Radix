@@ -1,74 +1,14 @@
 import React from "react";
-import { View, Text, Image, TouchableOpacity, StyleSheet, ScrollView, NativeModules } from "react-native";
+import { View, Text, Image, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
 import { StackScreenProps } from "@react-navigation/stack";
 
 //SVGS
 import { AuthStackParamList } from "../../navigator/type";
 import BtnYellow from "../../components/BtnYellow.component";
-import api from "../../config/api.config";
-import { useAuth } from "../../context/Auth.context";
 
 type EntryScreenProps = StackScreenProps<AuthStackParamList, "Entry">;
 
 const EntryScreen: React.FC<EntryScreenProps> = ({ navigation }) => {
-  const { login } = useAuth();
-
-  const handleTruecallerLogin = async () => {
-    const { TruecallerAuthModule } = NativeModules as any;
-
-    // If native module is not available, fall back to OTP flow
-    if (!TruecallerAuthModule) {
-      navigation.navigate("MobNo");
-      return;
-    }
-
-    try {
-      const result = await TruecallerAuthModule.authenticate();
-
-      // If user cancelled or error from native side, fall back to OTP
-      if (!result || result.error) {
-        navigation.navigate("MobNo");
-        return;
-      }
-
-      const { payload, signature, requestNonce } = result;
-
-      if (!payload || !signature || !requestNonce) {
-        navigation.navigate("MobNo");
-        return;
-      }
-
-      const res = await api.post("/auth/truecaller/verify", {
-        payload,
-        signature,
-        requestNonce,
-        userType: "provider",
-      });
-
-      if (res.status === 200) {
-        const { tokens, user } = res.data.data;
-        if (tokens?.accessToken && tokens?.refreshToken) {
-          await login(
-            { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken },
-            user
-          );
-
-          navigation.reset({
-            index: 0,
-            routes: [{ name: user?.profileImage ? "Main" : "ProfileSetup" }],
-          });
-          return;
-        }
-      }
-
-      // Any unexpected failure -> fallback to OTP
-      navigation.navigate("MobNo");
-    } catch (e) {
-      console.error("Truecaller login failed:", e);
-      navigation.navigate("MobNo");
-    }
-  };
-
   return (
     <ScrollView contentContainerStyle={styles.container}>
       
@@ -89,15 +29,14 @@ const EntryScreen: React.FC<EntryScreenProps> = ({ navigation }) => {
       {/* Yellow Title */}
       {/* <Text style={styles.title}>serwise</Text> */}
 
-      {/* <ENTRY_MAIN /> */}
       <Image
         source={require("../../assets/Entry_main.png")} // <-- Replace with your badge image
         style={styles.heroImage}
         resizeMode="contain"
       />
 
-      {/* Login with Truecaller (primary) */}
-      <BtnYellow onPress={handleTruecallerLogin} text={"Continue with Truecaller"} />
+      {/* Continue with mobile number */}
+      <BtnYellow onPress={() => navigation.navigate("MobNo")} text={"Continue with Mobile Number"} />
 
       {/* Create Account */}
       <BtnYellow onPress={() => navigation.navigate("RefCode")} text={"Create New Account"} />
