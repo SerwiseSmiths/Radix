@@ -37,15 +37,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       if (accessToken) {
         try {
-          const { data, headers } = await api.get("/auth/me");
-
-          // Save rolling token if backend issued a new one
-          const newToken = headers["x-new-access-token"];
-          if (newToken) {
-            const refreshToken = await AuthStorage.getRefreshToken();
-            await AuthStorage.setTokens(newToken, refreshToken ?? "");
-          }
-
+          const { data } = await api.get("/auth/me");
           setUser(data.data?.user ?? data.user);
         } catch (err: any) {
           console.log("Auto login failed:", err);

@@ -7,6 +7,44 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:805365673790:android:e385f8cc35c1a1d7ee066f",
+        "android_client_info": {
+          "package_name": "co.serwise.app.radix"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAhDAnean5TYU5kvwb7cpsNTQ2JabqJ6sI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:805365673790:android:790e855a2e4352afee066f",
+        "android_client_info": {
+          "package_name": "co.serwise.app.serwise"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAhDAnean5TYU5kvwb7cpsNTQ2JabqJ6sI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:805365673790:android:d4a36b0283fbee8cee066f",
         "android_client_info": {
           "package_name": "com.radix"
@@ -48,6 +86,44 @@
         "mobilesdk_app_id": "1:805365673790:android:7ea2b63098d15a3cee066f",
         "android_client_info": {
           "package_name": "group.suyog.radix"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAhDAnean5TYU5kvwb7cpsNTQ2JabqJ6sI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:805365673790:android:74fdee3e2d216b17ee066f",
+        "android_client_info": {
+          "package_name": "co.serwise.app.radix"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAhDAnean5TYU5kvwb7cpsNTQ2JabqJ6sI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:805365673790:android:0314a30cc8dfe0fcee066f",
+        "android_client_info": {
+          "package_name": "co.serwise.app.serwise"
         }
       },
       "oauth_client": [],

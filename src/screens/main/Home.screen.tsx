@@ -16,14 +16,12 @@ import ComplaintService from "../../services/Complaint.service";
 import NotificationService from "../../services/Notification.service";
 import SocketService from "../../services/Socket.service";
 import { useAuth } from "../../context/Auth.context";
-import { useUpdateVersion } from "../../context/UpdateVersion.context";
 import { useCallback, useState } from "react";
 
 type HomeScreenProps = StackScreenProps<MainStackParamList, "Home">;
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation, route }) => {
   const { user } = useAuth();
-  const { showTestOptionalUpdate, showTestForceUpdate } = useUpdateVersion();
 
   const [homeData, setHomeData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);

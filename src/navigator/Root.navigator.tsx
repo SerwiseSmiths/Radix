@@ -13,8 +13,6 @@ import SocketService from "../services/Socket.service";
 import NotificationService from "../services/Notification.service";
 import ComplaintService from "../services/Complaint.service";
 import NewJobPopup, { NewJobComplaint } from "../components/NewJobPopup";
-import { UpdateVersionProvider, useUpdateVersion } from "../context/UpdateVersion.context";
-import UpdatePopup from "../components/UpdatePopup";
 
 const RootStack = createStackNavigator<RootStackParamList>();
 
@@ -162,11 +160,7 @@ export default function RootNavigator() {
 
   return (
     <NavigationContainer>
-      <UpdateVersionProvider>
-        <RunVersionCheck />
-        <AppScreens />
-        <UpdatePopupGate />
-      </UpdateVersionProvider>
+      <AppScreens />
       {/* Global New Job popup — renders on top of everything */}
       {newJobComplaint && (
         <NewJobPopup
@@ -176,24 +170,5 @@ export default function RootNavigator() {
         />
       )}
     </NavigationContainer>
-  );
-}
-
-function RunVersionCheck() {
-  const { checkVersion } = useUpdateVersion();
-  useEffect(() => {
-    checkVersion();
-  }, []);
-  return null;
-}
-
-function UpdatePopupGate() {
-  const { updateInfo, showUpdatePopup, dismissUpdatePopup } = useUpdateVersion();
-  return (
-    <UpdatePopup
-      visible={showUpdatePopup}
-      info={updateInfo}
-      onDismiss={dismissUpdatePopup}
-    />
   );
 }

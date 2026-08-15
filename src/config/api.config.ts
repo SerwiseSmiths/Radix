@@ -44,8 +44,14 @@ api.interceptors.request.use(async (config: any) => {
 // ===============================
 
 api.interceptors.response.use(
-  (response) => {
+  async (response) => {
     console.log(`[API Res] ${response.config.method?.toUpperCase()} ${response.config.url} ${response.status}`, response.data ? JSON.stringify(response.data, null, 2) : '');
+    // Consume rolling access token issued by the backend on every authenticated request
+    const newToken = response.headers["x-new-access-token"];
+    if (newToken) {
+      const refreshToken = await AuthStorage.getRefreshToken();
+      await AuthStorage.setTokens(newToken, refreshToken ?? "");
+    }
     return response;
   },
   async (error) => {
@@ -84,8 +90,9 @@ api.interceptors.response.use(
           refreshToken,
         });
 
-        const newAccess = data?.accessToken;
-        const newRefresh = data?.refreshToken;
+        const tokens = data?.data?.tokens || data?.tokens || data;
+        const newAccess = tokens?.accessToken || tokens?.access_token || data?.accessToken;
+        const newRefresh = tokens?.refreshToken || tokens?.refresh_token || data?.refreshToken;
 
         await AuthStorage.setTokens(newAccess, newRefresh);
 

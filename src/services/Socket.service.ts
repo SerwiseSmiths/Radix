@@ -1,5 +1,5 @@
-import { io, Socket } from 'socket.io-client';
-import { SOCKET_URL } from '../config/env.config';
+import { createClient, SupabaseClient, RealtimeChannel } from '@supabase/supabase-js';
+import { getSupabaseUrl, getSupabaseAnonKey } from '../config/env.config';
 
 type EventCallback = (data: any) => void;
 
@@ -16,7 +16,9 @@ const SOCKET_EVENTS = [
 ] as const;
 
 class SocketService {
-    private _socket: Socket | null = null;
+    private supabase: SupabaseClient | null = null;
+    private userChannel: RealtimeChannel | null = null;
+    private adminChannel: RealtimeChannel | null = null;
     private userId: string | null = null;
 
     // Multiple listeners per event
@@ -39,19 +41,12 @@ class SocketService {
         }
     }
 
-    get socket() { return this._socket; }
+    isConnected(): boolean { return !!this.supabase; }
 
-    isConnected(): boolean { return !!this._socket?.connected; }
-
-    /**
-     * Subscribe to a socket event. Returns an unsubscribe function.
-     * Multiple components can subscribe to the same event independently.
-     */
     on(event: string, callback: EventCallback): () => void {
         if (!this._listeners.has(event)) this._listeners.set(event, new Set());
         this._listeners.get(event)!.add(callback);
 
-        // Flush any events that arrived before this listener registered
         const pending = this._queue.get(event) ?? [];
         this._queue.delete(event);
         pending.forEach(d => callback(d));
@@ -62,67 +57,51 @@ class SocketService {
     }
 
     init(userId: string) {
-        // Already connected for the same user — just re-auth
-        if (this._socket?.connected && this.userId === userId) {
-            this._socket.emit('auth', userId);
-            return;
+        if (!this.supabase) {
+            this.supabase = createClient(getSupabaseUrl(), getSupabaseAnonKey());
         }
 
-        // Tear down any previous socket
-        if (this._socket) {
-            this._socket.removeAllListeners();
-            this._socket.disconnect();
-            this._socket = null;
-        }
-
+        this.disconnect();
         this.userId = userId;
 
-        this._socket = io(SOCKET_URL, {
-            transports: ['websocket'],   // React Native cannot use polling
-            reconnection: true,
-            reconnectionAttempts: Infinity,
-            reconnectionDelay: 1000,
-            reconnectionDelayMax: 10000,
-            timeout: 20000,
-        });
-
-        this._socket.on('connect', () => {
-            console.log('🟢 Socket connected — authing userId:', this.userId);
-            this._socket?.emit('auth', this.userId);
-        });
-
-        this._socket.on('disconnect', (reason) => {
-            console.log('🔴 Socket disconnected:', reason);
-            if (reason === 'io server disconnect') {
-                this._socket?.connect();
-            }
-        });
-
+        // 1. User Channel for events
+        this.userChannel = this.supabase.channel(`user:${userId}`);
+        
         SOCKET_EVENTS.forEach(event => {
-            this._socket!.on(event, (data: any) => {
-                console.log(`📡 [${event}]:`, data);
-                this._dispatch(event, data);
+            this.userChannel?.on('broadcast', { event }, ({ payload }) => {
+                console.log(`📡 [${event}]:`, payload);
+                this._dispatch(event, payload);
             });
+        });
+
+        this.userChannel.subscribe();
+
+        // 2. Admin Channel for Auth
+        this.adminChannel = this.supabase.channel('admin:actions');
+        this.adminChannel.subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+                this.adminChannel?.send({
+                    type: 'broadcast',
+                    event: 'auth',
+                    payload: { userId }
+                });
+            }
         });
     }
 
     reconnectIfNeeded() {
         if (!this.userId) return;
-        if (this._socket?.connected) {
-            this._socket.emit('auth', this.userId);
-        } else {
-            this._socket?.connect();
-        }
+        this.init(this.userId);
     }
 
     disconnect() {
+        this.userChannel?.unsubscribe();
+        this.adminChannel?.unsubscribe();
+        this.supabase?.removeAllChannels();
         this.userId = null;
-        this._socket?.disconnect();
-        this._socket = null;
         this._queue.clear();
     }
 
-    /** Simulate a complaint:created event locally (dev/testing). */
     simulateComplaintCreated(data: any) {
         this._dispatch('complaint:created', data);
     }

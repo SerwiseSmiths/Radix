@@ -77,13 +77,13 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "group.suyog.radix"
+    namespace "co.serwise.app.radix"
     defaultConfig {
-        applicationId "group.suyog.radix"
+        applicationId "co.serwise.app.radix"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "0.0.1" 
+        versionCode 20
+        versionName "0.0.2" 
     }
     signingConfigs {
         debug {

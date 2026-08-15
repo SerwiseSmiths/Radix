@@ -56,18 +56,36 @@ function AppContent() {
   );
 }
 
+import ConfigService from "./src/services/ConfigService";
+import { useState } from "react";
+
 export default function App() {
+  const [isConfigLoaded, setIsConfigLoaded] = useState(false);
+
   useEffect(() => {
-    const firebaseConfig = {
-      apiKey: "AIzaSyAhDAnean5TYU5kvwb7cpsNTQ2JabqJ6sI",
-      authDomain: "servicesmith-de08c.firebaseapp.com",
-      projectId: "servicesmith-de08c",
-      storageBucket: "servicesmith-de08c.firebasestorage.app",
-      messagingSenderId: "805365673790",
-      appId: "1:805365673790:android:a95f9d2489fe5525ee066f",
-    };
-    firebase.initializeApp(firebaseConfig);
-  });
+    ConfigService.getConfig()
+      .then((cfg) => {
+        // Initialize firebase with actual dynamic config
+        const firebaseConfig = {
+          apiKey: cfg.firebase?.apiKey || "AIzaSyAhDAnean5TYU5kvwb7cpsNTQ2JabqJ6sI",
+          authDomain: cfg.firebase?.authDomain || "servicesmith-de08c.firebaseapp.com",
+          projectId: cfg.firebase?.projectId || "servicesmith-de08c",
+          storageBucket: cfg.firebase?.storageBucket || "servicesmith-de08c.firebasestorage.app",
+          messagingSenderId: cfg.firebase?.messagingSenderId || "805365673790",
+          appId: cfg.firebase?.appId || "1:805365673790:android:a95f9d2489fe5525ee066f",
+        };
+        firebase.initializeApp(firebaseConfig);
+        setIsConfigLoaded(true);
+      })
+      .catch(err => {
+        console.error("Config bootstrap failed:", err);
+        setIsConfigLoaded(true); // Fallback to hardcoded defaults in env.config
+      });
+  }, []);
+
+  if (!isConfigLoaded) {
+    return null;
+  }
   return (
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>

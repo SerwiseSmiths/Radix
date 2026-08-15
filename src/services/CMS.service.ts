@@ -1,14 +1,16 @@
 import axios from 'axios';
-import { CMS_BASE_URL } from '../config/env.config';
-
-const CMS_TOKEN = 'f4eccc44c4419a4e4836ee925ffd94300330212b5f40bd398d42a4c6f9d3ca35a136b98b252a4b3e41ba2080d57abd874873543eacc76f2858d3ab2712c115389aec6b9d67f063671cbe548d3798429e7243bb8f579cd71992e2fce6166698aff2fa5a7e9f6baf73b5636de7535e4595e0141440d274a6bbda7eaf63eec49b30 ';
+import { getSafeStrapiUrl, getSafeStrapiToken } from '../config/env.config';
 
 const cmsApi = axios.create({
-    baseURL: CMS_BASE_URL,
     headers: {
-        Authorization: `Bearer ${CMS_TOKEN}`,
         'Content-Type': 'application/json',
     },
+});
+
+cmsApi.interceptors.request.use(async (config) => {
+    config.baseURL = getSafeStrapiUrl();
+    config.headers.Authorization = `Bearer ${getSafeStrapiToken()}`;
+    return config;
 });
 
 class CMSService {
@@ -181,7 +183,7 @@ class CMSService {
         try {
             const query = `
                 query GetParts($type: String, $category: String) {
-                    parts(filters: { status: { eq: "ACTIVE" }, type: { eq: $type }, category: { eq: $category } }, pagination: { limit: 100 }) {
+                    parts(filters: { visibility: { eq: "ACTIVE" }, type: { eq: $type }, category: { eq: $category } }, pagination: { limit: 100 }) {
                        documentId
                        name
                        price
@@ -191,7 +193,7 @@ class CMSService {
                 }
             `;
             const response = await cmsApi.post('/graphql', {
-                query: (type || category) ? query : `query { parts(filters: { status: { eq: "ACTIVE" } }, pagination: { limit: 100 }) { documentId name price category type } }`,
+                query: (type || category) ? query : `query { parts(filters: { visibility: { eq: "ACTIVE" } }, pagination: { limit: 100 }) { documentId name price category type } }`,
                 variables: { type, category }
             });
             return response.data?.data?.parts || [];
